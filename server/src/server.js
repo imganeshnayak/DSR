@@ -11,7 +11,11 @@ dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const PORT = process.env.PORT || 5000;
 
-await connectDB();
+const connected = await connectDB();
+if (process.env.NODE_ENV === 'production' && process.env.MONGO_URI && !connected) {
+  console.error('MongoDB is required in production — exiting so the platform can restart the service.');
+  process.exit(1);
+}
 await ensureSeeded();
 await processDueRecurrences();
 setInterval(() => {

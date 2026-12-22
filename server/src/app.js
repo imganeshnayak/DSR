@@ -5,8 +5,12 @@ import trackerRoutes from './routes/tracker.routes.js';
 
 const app = express();
 
+const allowedOrigins = process.env.CLIENT_URL
+  ? process.env.CLIENT_URL.split(',').map((origin) => origin.trim()).filter(Boolean)
+  : undefined;
+
 app.use(cors({
-  origin: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',') : true,
+  origin: allowedOrigins ?? true,
 }));
 app.use(express.json());
 
