@@ -1,0 +1,421 @@
+import crypto from 'node:crypto';
+import mongoose from 'mongoose';
+import Client from '../models/Client.js';
+import Staff from '../models/Staff.js';
+import Work from '../models/Work.js';
+import Fee from '../models/Fee.js';
+import TrackerState from '../models/TrackerState.js';
+import RecurringSchedule from '../models/RecurringSchedule.js';
+import { isDBConnected } from '../config/db.js';
+import { memoryStore, PAYMENT_MODE_KEYS } from '../utils/seedData.js';
+import { classifyDue, formatRef, jobCategory } from '../utils/format.js';
+import { nextCycleIso, processDueRecurrences } from '../utils/recurring.js';
+
+function idFilter(idOrRef) {
+  if (mongoose.Types.ObjectId.isValid(idOrRef)) {
+    return { $or: [{ _id: idOrRef }, { ref: idOrRef }] };
+  }
+  return { ref: idOrRef };
+}
+
+export async function getBootstrap(req, res) {
+  await processDueRecurrences();
+
+  if (!isDBConnected()) {
+    return res.json({
+      work: [...memoryStore.work].sort((a, b) => (a.dueDate || '9999-12-31').localeCompare(b.dueDate || '9999-12-31')),
+      fees: memoryStore.fees,
+      modes: memoryStore.modes,
+      completed: memoryStore.completed,
+      staffList: memoryStore.staff,
+      clientsList: memoryStore.clients,
+      nextRefNum: memoryStore.nextRefNum,
+    });
+  }
+
+  const [work, rawFees, staffList, clientsList, state] = await Promise.all([
+    Work.find({ status: { $ne: 'Completed' } }).sort({ dueDate: 1, createdAt: 1 }).lean(),
+    Fee.find({ $expr: { $lt: ['$received', '$billed'] } }).sort({ createdAt: 1 }).lean(),
+    Staff.find().sort({ createdAt: 1 }).lean(),
+    Client.find().sort({ createdAt: 1 }).lean(),
+    TrackerState.findOne({ key: 'default' }).lean(),
+  ]);
+
+  let nextRefNum = state?.nextRefNum ?? 1;
+  const clientsWithoutRef = clientsList.filter((c) => !c.ref);
+  if (clientsWithoutRef.length > 0) {
+    for (const c of clientsWithoutRef) {
+      const assigned = formatRef(nextRefNum);
+      nextRefNum += 1;
+      await Client.updateOne({ _id: c._id }, { $set: { ref: assigned } });
+      c.ref = assigned;
+    }
+    await TrackerState.findOneAndUpdate(
+      { key: 'default' },
+      { $set: { nextRefNum } },
+      { upsert: true },
+    );
+  }
+
+  const missingRefs = rawFees.filter((f) => !f.job).map((f) => f.ref);
+  let jobByRef = {};
+  if (missingRefs.length > 0) {
+    const linkedWorks = await Work.find({ ref: { $in: missingRefs } }).select('ref job').lean();
+    jobByRef = Object.fromEntries(linkedWorks.map((w) => [w.ref, w.job]));
+  }
+  const fees = rawFees.map((f) => (f.job ? f : { ...f, job: jobByRef[f.ref] || '' }));
+
+  res.json({
+    work,
+    fees,
+    modes: state?.modes || memoryStore.modes,
+    completed: state?.completedCount ?? 0,
+    staffList,
+    clientsList,
+    nextRefNum,
+  });
+}
+
+export async function createClient(req, res) {
+  const name = String(req.body.name || '').trim();
+  if (!name) return res.status(400).json({ error: 'Client name is required.' });
+
+  const phone = String(req.body.phone || '').trim();
+  if (phone && !/^\d{10}$/.test(phone)) {
+    return res.status(400).json({ error: 'Phone number must be 10 digits.' });
+  }
+
+  const pan = String(req.body.pan || '').trim().toUpperCase();
+  if (pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) {
+    return res.status(400).json({ error: 'PAN must be 10 characters (e.g. ABCDE1234F).' });
+  }
+
+  const gstin = String(req.body.gstin || '').trim().toUpperCase();
+  if (gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) {
+    return res.status(400).json({ error: 'GSTIN must be 15 characters (e.g. 29ABCDE1234F1Z5).' });
+  }
+
+  const tan = String(req.body.tan || '').trim().toUpperCase();
+  if (tan && !/^[A-Z]{4}[0-9]{5}[A-Z]$/.test(tan)) {
+    return res.status(400).json({ error: 'TAN must be 10 characters (e.g. BLRA12345B).' });
+  }
+
+  const aadhaar = String(req.body.aadhaar || '').trim();
+  if (aadhaar && !/^\d{12}$/.test(aadhaar)) {
+    return res.status(400).json({ error: 'Aadhaar must be 12 digits.' });
+  }
+
+  const payload = {
+    name,
+    type: String(req.body.type || '').trim(),
+    contact: String(req.body.contact || '').trim(),
+    phone,
+    email: String(req.body.email || '').trim(),
+    dobOrIncorp: String(req.body.dobOrIncorp || '').trim(),
+    address: String(req.body.address || '').trim(),
+    pan,
+    gstin,
+    tan,
+    cin: String(req.body.cin || '').trim().toUpperCase(),
+    aadhaar,
+    itrForm: String(req.body.itrForm || '').trim(),
+    gstScheme: String(req.body.gstScheme || '').trim(),
+    notes: String(req.body.notes || '').trim(),
+  };
+
+  if (!isDBConnected()) {
+    const exists = memoryStore.clients.some((c) => c.name.toLowerCase() === name.toLowerCase());
+    if (exists) return res.status(409).json({ error: 'This client already exists in Client Master.' });
+    const ref = formatRef(memoryStore.nextRefNum);
+    memoryStore.nextRefNum += 1;
+    const created = { ...payload, ref };
+    memoryStore.clients.push(created);
+    return res.status(201).json({ client: created, nextRefNum: memoryStore.nextRefNum });
+  }
+
+  const existing = await Client.findOne({ name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') });
+  if (existing) return res.status(409).json({ error: 'This client already exists in Client Master.' });
+
+  const state = await TrackerState.findOneAndUpdate(
+    { key: 'default' },
+    { $inc: { nextRefNum: 1 } },
+    { new: false, upsert: true },
+  );
+  const refNum = state?.nextRefNum ?? 1;
+  const ref = formatRef(refNum);
+
+  const created = await Client.create({ ...payload, ref });
+  res.status(201).json({ client: created, nextRefNum: refNum + 1 });
+}
+
+export async function createStaff(req, res) {
+  const name = String(req.body.name || '').trim();
+  if (!name) return res.status(400).json({ error: 'Staff name is required.' });
+  const role = String(req.body.role || '').trim();
+
+  if (!isDBConnected()) {
+    const key = `Staff ${memoryStore.staff.length + 1}`;
+    const item = { key, label: `${key} (${name})`, name, role };
+    memoryStore.staff.push(item);
+    return res.status(201).json(item);
+  }
+
+  const count = await Staff.countDocuments();
+  const key = `Staff ${count + 1}`;
+  const created = await Staff.create({ key, label: `${key} (${name})`, name, role });
+  res.status(201).json(created);
+}
+
+export async function createWork(req, res) {
+  const {
+    client,
+    jobType,
+    status = 'Pending',
+    description = '',
+    staffLabel = '',
+    dueDate,
+    fee = 0,
+    repeat = null,
+    checklist = [],
+  } = req.body;
+
+  if (!client || !dueDate) {
+    return res.status(400).json({ error: 'Client and dueDate are required.' });
+  }
+
+  const due = classifyDue(dueDate);
+  const staffKey = staffLabel.split('(')[0].trim() || 'Staff 1';
+  const cleanChecklist = Array.isArray(checklist)
+    ? checklist
+      .map((s) => (typeof s === 'string' ? { label: s.trim(), done: false } : { label: String(s?.label || '').trim(), done: Boolean(s?.done) }))
+      .filter((s) => s.label)
+    : [];
+  const detailParts = [
+    ...(repeat?.frequency ? [`Repeat ${repeat.frequency}`] : []),
+    ...cleanChecklist.map((c) => (c.done ? `${c.label} ✓` : c.label)),
+  ];
+  const numericFee = Math.max(0, Number(fee) || 0);
+  const job = String(description || '').trim() || jobType;
+
+  if (!isDBConnected()) {
+    const clientObj = memoryStore.clients.find((c) => c.name.toLowerCase() === client.toLowerCase());
+    if (!clientObj) return res.status(404).json({ error: 'Client not found in Client Master.' });
+
+    const duplicate = memoryStore.work.some(
+      (w) =>
+        w.status !== 'Completed' &&
+        w.client.toLowerCase() === clientObj.name.toLowerCase() &&
+        w.job.toLowerCase() === job.toLowerCase() &&
+        w.dueDate === dueDate,
+    );
+    if (duplicate) {
+      return res.status(409).json({ error: 'A pending task for this client, job, and due date already exists.' });
+    }
+
+    const item = {
+      _id: crypto.randomUUID(),
+      ref: clientObj.ref,
+      client: clientObj.name,
+      job,
+      sub: detailParts.join(' • '),
+      dueDate,
+      dueLabel: due.label,
+      urgent: due.urgent,
+      group: due.group,
+      jobType: jobCategory(jobType),
+      staffKey,
+      staffLabel,
+      status,
+      fee: numericFee,
+      repeat: repeat || null,
+      checklist: cleanChecklist,
+    };
+    memoryStore.work.push(item);
+    let createdFee = null;
+    if (numericFee > 0) {
+      createdFee = { _id: crypto.randomUUID(), ref: clientObj.ref, client: clientObj.name, job: item.job, billed: numericFee, received: 0 };
+      memoryStore.fees.push(createdFee);
+    }
+    if (repeat?.frequency) {
+      const nextCreateDate = nextCycleIso(dueDate, repeat.frequency, repeat.createDay || '1');
+      if (!repeat.endDate || nextCreateDate <= repeat.endDate) {
+        memoryStore.schedules.push({
+          _id: crypto.randomUUID(),
+          ref: clientObj.ref,
+          client: clientObj.name,
+          jobBase: job,
+          jobType: jobCategory(jobType),
+          staffKey,
+          staffLabel,
+          fee: numericFee,
+          checklist: cleanChecklist.map((c) => c.label),
+          frequency: repeat.frequency,
+          createDay: repeat.createDay || '1',
+          dueDay: repeat.dueDay || '20',
+          nextCreateDate,
+          endDate: repeat.endDate || '',
+          active: true,
+        });
+      }
+    }
+    return res.status(201).json({ work: item, fee: createdFee });
+  }
+
+  const clientDoc = await Client.findOne({ name: new RegExp(`^${client.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') });
+  if (!clientDoc) return res.status(404).json({ error: 'Client not found in Client Master.' });
+
+  const existingWork = await Work.findOne({
+    status: { $ne: 'Completed' },
+    client: clientDoc.name,
+    job: new RegExp(`^${job.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+    dueDate,
+  });
+  if (existingWork) {
+    return res.status(409).json({ error: 'A pending task for this client, job, and due date already exists.' });
+  }
+
+  const createdWork = await Work.create({
+    ref: clientDoc.ref,
+    client: clientDoc.name,
+    job,
+    sub: detailParts.join(' • '),
+    dueDate,
+    dueLabel: due.label,
+    urgent: due.urgent,
+    group: due.group,
+    jobType: jobCategory(jobType),
+    staffKey,
+    staffLabel,
+    status,
+    fee: numericFee,
+    repeat: repeat || null,
+    checklist: cleanChecklist,
+  });
+
+  let createdFee = null;
+  if (numericFee > 0) {
+    createdFee = await Fee.create({ ref: clientDoc.ref, client: clientDoc.name, job: createdWork.job, billed: numericFee, received: 0 });
+  }
+
+  if (repeat?.frequency) {
+    const nextCreateDate = nextCycleIso(dueDate, repeat.frequency, repeat.createDay || '1');
+    if (!repeat.endDate || nextCreateDate <= repeat.endDate) {
+      await RecurringSchedule.create({
+        ref: clientDoc.ref,
+        client: clientDoc.name,
+        jobBase: job,
+        jobType: jobCategory(jobType),
+        staffKey,
+        staffLabel,
+        fee: numericFee,
+        checklist: cleanChecklist.map((c) => c.label),
+        frequency: repeat.frequency,
+        createDay: repeat.createDay || '1',
+        dueDay: repeat.dueDay || '20',
+        nextCreateDate,
+        endDate: repeat.endDate || '',
+        active: true,
+      });
+    }
+  }
+
+  res.status(201).json({ work: createdWork, fee: createdFee });
+}
+
+export async function toggleChecklist(req, res) {
+  const idOrRef = decodeURIComponent(req.params.ref);
+  const index = Number(req.body.index);
+  const done = Boolean(req.body.done);
+
+  if (!Number.isInteger(index) || index < 0) {
+    return res.status(400).json({ error: 'Valid checklist index is required.' });
+  }
+
+  const rebuildSub = (item) => {
+    const parts = [
+      ...(item.repeat?.frequency ? [`Repeat ${item.repeat.frequency}`] : []),
+      ...(item.checklist || []).map((c) => (c.done ? `${c.label} ✓` : c.label)),
+    ];
+    return parts.join(' • ');
+  };
+
+  if (!isDBConnected()) {
+    const item = memoryStore.work.find((w) => w._id === idOrRef || w.ref === idOrRef);
+    if (!item) return res.status(404).json({ error: 'Work item not found.' });
+    if (!item.checklist || !item.checklist[index]) {
+      return res.status(404).json({ error: 'Checklist step not found.' });
+    }
+    item.checklist[index].done = done;
+    item.sub = rebuildSub(item);
+    return res.json({ work: item });
+  }
+
+  const item = await Work.findOne(idFilter(idOrRef));
+  if (!item) return res.status(404).json({ error: 'Work item not found.' });
+  if (!item.checklist || !item.checklist[index]) {
+    return res.status(404).json({ error: 'Checklist step not found.' });
+  }
+  item.checklist[index].done = done;
+  item.sub = rebuildSub(item);
+  await item.save();
+  res.json({ work: item });
+}
+
+export async function completeWork(req, res) {
+  const idOrRef = decodeURIComponent(req.params.ref);
+
+  if (!isDBConnected()) {
+    const idx = memoryStore.work.findIndex((w) => w._id === idOrRef || w.ref === idOrRef);
+    if (idx === -1) return res.status(404).json({ error: 'Work item not found.' });
+    memoryStore.work.splice(idx, 1);
+    memoryStore.completed += 1;
+    return res.json({ id: idOrRef, completed: memoryStore.completed });
+  }
+
+  const updated = await Work.findOneAndUpdate(idFilter(idOrRef), { status: 'Completed' }, { new: true });
+  if (!updated) return res.status(404).json({ error: 'Work item not found.' });
+
+  const state = await TrackerState.findOneAndUpdate(
+    { key: 'default' },
+    { $inc: { completedCount: 1 } },
+    { new: true },
+  );
+
+  res.json({ id: updated._id, completed: state?.completedCount ?? 0 });
+}
+
+export async function recordReceipt(req, res) {
+  const idOrRef = decodeURIComponent(req.params.ref);
+  const amount = Number(req.body.amount);
+  const modeValue = req.body.mode;
+  const totalKey = PAYMENT_MODE_KEYS[modeValue] || modeValue;
+
+  if (!amount || amount <= 0) {
+    return res.status(400).json({ error: 'Valid positive amount is required.' });
+  }
+
+  if (!isDBConnected()) {
+    const fee = memoryStore.fees.find((f) => f._id === idOrRef || f.ref === idOrRef);
+    if (!fee) return res.status(404).json({ error: 'Fee record not found.' });
+    fee.received += amount;
+    memoryStore.fees = memoryStore.fees.filter((f) => f.billed !== f.received);
+    memoryStore.modes[totalKey] = (memoryStore.modes[totalKey] || 0) + amount;
+    return res.json({ fees: memoryStore.fees, modes: memoryStore.modes });
+  }
+
+  const fee = await Fee.findOneAndUpdate(
+    idFilter(idOrRef),
+    { $inc: { received: amount } },
+    { new: true },
+  );
+  if (!fee) return res.status(404).json({ error: 'Fee record not found.' });
+
+  const state = await TrackerState.findOneAndUpdate(
+    { key: 'default' },
+    { $inc: { [`modes.${totalKey}`]: amount } },
+    { new: true },
+  ).lean();
+
+  const pendingFees = await Fee.find({ $expr: { $lt: ['$received', '$billed'] } }).sort({ createdAt: 1 }).lean();
+  res.json({ fees: pendingFees, modes: state?.modes || memoryStore.modes });
+}

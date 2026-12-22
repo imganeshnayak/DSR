@@ -1,0 +1,131 @@
+import { useState } from 'react';
+import { PAYMENT_MODES } from '../data/mockData.js';
+import { inr } from '../utils/format.js';
+
+function Shell({ title, sub, size, onClose, children }) {
+  return (
+    <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={`modal ${size}`} role="dialog" aria-modal="true" aria-label={title}>
+        <div className="modal-head">
+          <div>
+            <h3>{title}</h3>
+            {sub && <p>{sub}</p>}
+          </div>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close dialog">
+            <span className="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function CompleteModal({ work, onClose, onConfirm }) {
+  const checklist = Array.isArray(work.checklist) ? work.checklist : [];
+  const pendingSteps = checklist.filter((s) => (typeof s === 'string' ? true : !s.done)).length;
+
+  return (
+    <Shell
+      title="Mark Work Complete"
+      sub={`${work.ref} • ${work.client} — ${work.job}`}
+      size="sm"
+      onClose={onClose}
+    >
+      {checklist.length > 0 && (
+        <div className="field">
+          <span style={{ fontWeight: 700, fontSize: 13 }}>
+            Checklist ({checklist.length - pendingSteps}/{checklist.length} done)
+          </span>
+          <div className="work-checklist">
+            {checklist.map((step, i) => {
+              const label = typeof step === 'string' ? step : step.label;
+              const done = typeof step === 'string' ? false : Boolean(step.done);
+              return (
+                <span key={i} className={`work-step${done ? ' done' : ''}`}>
+                  <span className="material-symbols-outlined" style={{ fontSize: 16 }} aria-hidden="true">
+                    {done ? 'check_box' : 'check_box_outline_blank'}
+                  </span>
+                  <span>{label}</span>
+                </span>
+              );
+            })}
+          </div>
+          {pendingSteps > 0 && (
+            <p className="form-error" style={{ fontSize: 12 }}>
+              {pendingSteps} checklist step{pendingSteps === 1 ? '' : 's'} still pending.
+            </p>
+          )}
+        </div>
+      )}
+      <div className="fee-box">
+        <span style={{ fontWeight: 700 }}>Fee Pending for This Work</span>
+        <span className="amount tabular">{inr(work.fee)}</span>
+        <span>Work status and fee status are tracked separately. You can record payment now or later.</span>
+      </div>
+      <div className="modal-actions">
+        <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-primary" onClick={() => onConfirm(work)}>Confirm Complete</button>
+      </div>
+    </Shell>
+  );
+}
+
+export function ReceiptModal({ fee, onClose, onSave }) {
+  const balance = fee.billed - fee.received;
+  const [date, setDate] = useState('2026-12-21');
+  const [amount, setAmount] = useState(balance);
+  const [mode, setMode] = useState(PAYMENT_MODES[0].value);
+  const [utr, setUtr] = useState('');
+  const [error, setError] = useState('');
+
+  const amt = Number(amount) || 0;
+  const remaining = Math.max(0, balance - amt);
+
+  const save = () => {
+    if (!amt || amt <= 0) return setError('Please enter an amount received.');
+    if (amt > balance) return setError(`Amount exceeds balance of ${inr(balance)}.`);
+    onSave(fee._id || fee.ref, amt, mode, date, utr);
+    onClose();
+  };
+
+  return (
+    <Shell title="Record Fee Receipt" sub={`${fee.ref} â€¢ ${fee.client}`} size="sm" onClose={onClose}>
+      <div className="field">
+        <label className="lg" htmlFor="receiptDate">Receipt Date</label>
+        <input id="receiptDate" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      </div>
+      <div className="field">
+        <label className="lg" htmlFor="receiptAmount">Amount Received (â‚¹)</label>
+        <input
+          id="receiptAmount" type="number" min="1" value={amount}
+          onChange={(e) => setAmount(e.target.value)} className="tabular"
+        />
+        <p className="preview tabular">Remaining balance after this receipt: {inr(remaining)}</p>
+      </div>
+      <div className="field">
+        <label className="lg" htmlFor="receiptMode">Payment Mode</label>
+        <select id="receiptMode" value={mode} onChange={(e) => setMode(e.target.value)}>
+          {PAYMENT_MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+        </select>
+      </div>
+      <div className="field">
+        <label className="lg" htmlFor="receiptRef">UTR / Reference No.</label>
+        <input
+          id="receiptRef" type="text" placeholder="e.g. UTR435190823" value={utr}
+          onChange={(e) => setUtr(e.target.value)}
+        />
+      </div>
+      {error && <p className="form-error">{error}</p>}
+      <div className="modal-actions">
+        <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-primary" onClick={save}>Save Receipt</button>
+      </div>
+    </Shell>
+  );
+}
+
+export function Toast({ text }) {
+  if (!text) return null;
+  return <div className="toast" role="status">{text}</div>;
+}

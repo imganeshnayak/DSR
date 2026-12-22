@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Work Entry — BVC &amp; Co., Chartered Accountants</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+        globalThis.tailwind = globalThis.tailwind || {};
+        globalThis.tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'success': '#157347',
+                        'on-success': '#FFFFFF',
+                        'success-container': '#DCFCE7',
+                        'on-success-container': '#14532D',
+                        'warning': '#B45309',
+                        'on-warning': '#FFFFFF',
+                        'warning-container': '#FEF3C7',
+                        'on-warning-container': '#78350F',
+                        'light-primary': '#022448',
+                        'light-on-primary': '#FFFFFF',
+                        'light-primary-container': '#1E3A5F',
+                        'light-on-primary-container': '#D5E3FF',
+                        'light-secondary': '#555F70',
+                        'light-on-secondary': '#FFFFFF',
+                        'light-secondary-container': '#D6E0F4',
+                        'light-on-secondary-container': '#121C2A',
+                        'light-tertiary': '#7B5823',
+                        'light-on-tertiary': '#FFFFFF',
+                        'light-tertiary-container': '#FFEEDC',
+                        'light-on-tertiary-container': '#452B00',
+                        'light-error': '#BA1A1A',
+                        'light-on-error': '#FFFFFF',
+                        'light-error-container': '#FFDAD6',
+                        'light-on-error-container': '#93000A',
+                        'light-background': '#FAF9FC',
+                        'light-on-background': '#1A1C1E',
+                        'light-surface': '#FAF9FC',
+                        'light-surface-dim': '#DAD9DD',
+                        'light-surface-bright': '#FFFFFF',
+                        'light-surface-container-lowest': '#FFFFFF',
+                        'light-surface-container-low': '#F4F3F7',
+                        'light-surface-container': '#EEEDF1',
+                        'light-surface-container-high': '#E9E7EB',
+                        'light-surface-container-highest': '#E3E2E6',
+                        'light-on-surface': '#1A1C1E',
+                        'light-surface-variant': '#E0E2EB',
+                        'light-on-surface-variant': '#43474E',
+                        'light-outline': '#74777F',
+                        'light-outline-variant': '#C4C6CF',
+                        'dark-primary': '#ADC8F5',
+                        'dark-on-primary': '#133155',
+                        'dark-primary-container': '#1E3A5F',
+                        'dark-on-primary-container': '#D5E3FF',
+                        'dark-secondary': '#BDC7DA',
+                        'dark-on-secondary': '#273140',
+                        'dark-secondary-container': '#40495A',
+                        'dark-on-secondary-container': '#D9E3F7',
+                        'dark-tertiary': '#EDBF7F',
+                        'dark-on-tertiary': '#452B00',
+                        'dark-tertiary-container': '#60410C',
+                        'dark-on-tertiary-container': '#FFEEDC',
+                        'dark-error': '#FFB4AB',
+                        'dark-on-error': '#690005',
+                        'dark-error-container': '#93000A',
+                        'dark-on-error-container': '#FFDAD6',
+                        'dark-background': '#121316',
+                        'dark-on-background': '#E3E2E6',
+                        'dark-surface': '#121316',
+                        'dark-surface-dim': '#121316',
+                        'dark-surface-bright': '#38393C',
+                        'dark-surface-container-lowest': '#0D0E11',
+                        'dark-surface-container-low': '#1A1C1E',
+                        'dark-surface-container': '#1E2022',
+                        'dark-surface-container-high': '#292A2D',
+                        'dark-surface-container-highest': '#343538',
+                        'dark-on-surface': '#E3E2E6',
+                        'dark-surface-variant': '#43474E',
+                        'dark-on-surface-variant': '#C4C6CF',
+                        'dark-outline': '#8E9199',
+                        'dark-outline-variant': '#43474E',
+                    },
+                    borderRadius: {
+                        'sm': '4px',
+                        'DEFAULT': '8px',
+                        'md': '12px',
+                        'lg': '16px',
+                        'full': '9999px',
+                    },
+                    spacing: {
+                        'gutter-xs': '4px',
+                        'gutter-sm': '8px',
+                        'gutter-md': '16px',
+                        'gutter-lg': '24px',
+                        'gutter-xl': '32px',
+                        'section': '40px',
+                        'page-margin': '24px',
+                    },
+                    fontFamily: {
+                        'display': ['"Archivo"', 'sans-serif'],
+                        'headline': ['"Archivo"', 'sans-serif'],
+                        'title': ['"Archivo"', 'sans-serif'],
+                        'body': ['"Lato"', 'sans-serif'],
+                        'label': ['"Lato"', 'sans-serif'],
+                        'mono': ['"Spline Sans Mono"', 'monospace'],
+                    },
+                    fontSize: {
+                        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+                        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+                        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+                        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+                        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+                        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+                        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+                        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+                        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+                        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+                    },
+                    transitionDuration: {
+                        'state-change': '120ms',
+                        'surface-enter': '200ms',
+                    },
+                    transitionDelay: {
+                        'state-change': '0ms',
+                        'surface-enter': '0ms',
+                    },
+                    transitionTimingFunction: {
+                        'state-change': 'ease-out',
+                        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+                    },
+                },
+            },
+        };
+        if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"
+        rel="stylesheet">
+    <style>
+        .material-symbols-outlined,
+        .material-symbols-rounded,
+        .material-symbols-sharp,
+        .material-icons {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            line-height: 1 !important;
+            box-sizing: content-box;
+            overflow: hidden;
+            white-space: nowrap;
+            direction: ltr;
+            vertical-align: middle;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+    <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+        <!-- Contextual Task Flow Header -->
+        <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant">
+            <div
+                class="max-w-7xl mx-auto px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md">
+                    <a href="../boss-dashboard/BossDashboard.html"
+                        class="inline-flex items-center gap-gutter-xs min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container font-label text-label-lg transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+                        <span data-design-text-token="label-lg">Back to Dashboard</span>
+                    </a>
+
+                    <div>
+                        <h1 data-design-text-token="headline-md"
+                            class="font-headline text-headline-md text-light-on-surface">
+                            New Work Entry
+                        </h1>
+                        <p data-design-text-token="body-md"
+                            class="font-body text-body-md text-light-on-surface-variant">
+                            BVC &amp; Co., Chartered Accountants • Udupi
+                        </p>
+                    </div>
+                </div>
+
+                <div
+                    class="flex items-center gap-gutter-sm bg-light-secondary-container text-light-on-secondary-container px-gutter-md py-gutter-sm rounded">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm">Auto Ref No:</span>
+                    <span data-design-text-token="mono-md"
+                        class="font-mono text-mono-md font-bold">BVC/26-27/0048</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Focused Single-Column Form -->
+        <main class="flex-1 max-w-3xl w-full mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+            <form onsubmit="handleSaveWork(event)" class="flex flex-col gap-gutter-lg">
+
+                <!-- Section 1: Client & Job Details -->
+                <section
+                    class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+                    <header class="border-b border-light-outline-variant pb-gutter-sm">
+                        <h2 data-design-text-token="headline-md"
+                            class="font-headline text-headline-md text-light-on-surface">1. Client &amp; Job Details
+                        </h2>
+                        <p data-design-text-token="body-md"
+                            class="font-body text-body-md text-light-on-surface-variant">Pick the client from Client
+                            List and choose the type of work.</p>
+                    </header>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                        <div class="flex flex-col gap-gutter-xs sm:col-span-2">
+                            <label for="workClient" data-design-text-token="label-lg"
+                                class="font-label text-label-lg text-light-on-surface">Client (from Client
+                                List)</label>
+                            <select id="workClient"
+                                class="rounded border-light-outline-variant bg-light-surface-container-lowest text-body-lg text-light-on-surface min-h-[44px] focus:border-light-primary focus:ring-light-primary">
+                                <option>ABC Traders</option>
+                                <option>Udupi Cashew Exports</option>
+                                <option>Manipal Diagnostics</option>
+                                <option>Sri Krishna Hardware</option>
+                                <option>Coastal Fisheries LLP</option>
+                                <option>Karavali Motors</option>
+                                <option>Dr. Raghavendra Pai</option>
+                            </select>
+                        </div>
+
+                        <div class="flex flex-col gap-gutter-xs">
+                            <label for="workJobType" data-design-text-token="label-lg"
+                                class="font-label text-label-lg text-light-on-surface">Job Type</label>
+                            <select id="workJobType"
+                                class="rounded border-light-outline-variant bg-light-surface-container-lowest text-body-lg text-light-on-surface min-h-[44px] focus:border-light-primary focus:ring-light-primary">
+                                <option>GST Filing</option>
+                                <option>Income Tax Return</option>
+                                <option>TDS Return</option>
+                                <option>Income Tax Audit</option>
+                                <option>ROC Annual Filing</option>
+                                <option>Other Advisory</option>
+                            </select>
+                        </div>
+
+                        <div class="flex flex-col gap-gutter-xs">
+                            <label for="workStatus" data-design-text-token="label-lg"
+                                class="font-label text-label-lg text-light-on-surface">Initial Status</label>
+                            <select id="workStatus"
+                                class="rounded border-light-outline-variant bg-light-surface-container-lowest text-body-lg text-light-on-surface min-h-[44px] focus:border-light-primary focus:ring-light-primary">
+                                <option value="Pending" selected>Pending (Default)</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Waiting for Client">Waiting for Client</option>
+                            </select>
+                        </div>
+
+                        <div class="flex flex-col gap-gutter-xs sm:col-span-2">
+                            <label for="workDesc" data-design-text-token="label-lg"
+                                class="font-label text-label-lg text-light-on-surface">Work Description</label>
+                            <input id="workDesc" type="text" value="GST Monthly Return — Dec 2026"
+                                placeholder="e.g. GST filing for Dec-26, Tax Audit FY25-26"
+                                class="rounded border-light-outline-variant bg-light-surface-container-lowest text-body-lg text-light-on-surface min-h-[44px] focus:border-light-primary focus:ring-light-primary">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 2: Assignment, Due Date & Fee -->
+                <section
+                    class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+                    <header class="border-b border-light-outline-variant pb-gutter-sm">
+                        <h2 data-design-text-token="headline-md"
+                            class="font-headline text-headline-md text-light-on-surface">2. Assignment, Due Date &amp;
+                            Fee</h2>
+                        <p data-design-text-token="body-md"
+                            class="font-body text-body-md text-light-on-surface-variant">Fees are tracked separately
+                            from work completion.</p>
+                    </header>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                        <div class="flex flex-col gap-gutter-xs">
+                            <label for="workStaff" data-design-text-token="label-lg"
+                                class="font-label text-label-lg text-light-on-surface">Assigned Staff</label>
+                            <select id="workStaff"
+                                class="rounded border-light-outline-variant bg-light-surface-container-lowest text-body-lg text-light-on-surface min-h-[44px] focus:border-light-primary focus:ring-light-primary">
+                                <option>Staff 1 (Ramesh)</option>
+                                <option>Staff 2 (Kavya)</option>
+                                <option>Staff 3 (Suresh)</option>
+                            </select>
+                        </div>
+
+                        <div class="flex flex-col gap-gutter-xs">
+                            <label for="workDue" data-design-text-token="label-lg"
+                                class="font-label text-label-lg text-light-on-surface">Due Date</label>
+                            <input id="workDue" type="date" value="2027-01-20"
+                                class="rounded border-light-outline-variant bg-light-surface-container-lowest text-body-lg text-light-on-surface min-h-[44px] tabular-nums focus:border-light-primary focus:ring-light-primary">
+                        </div>
+
+                        <div class="flex flex-col gap-gutter-xs">
+                            <label for="workFee" data-design-text-token="label-lg"
+                                class="font-label text-label-lg text-light-on-surface">Fee Amount (₹)</label>
+                            <input id="workFee" type="number" value="6000"
+                                class="rounded border-light-outline-variant bg-light-surface-container-lowest text-body-lg text-light-on-surface min-h-[44px] tabular-nums focus:border-light-primary focus:ring-light-primary">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 3: Recurring Schedule (Optional) -->
+                <section
+                    class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-gutter-md border-b border-light-outline-variant pb-gutter-sm">
+                        <div>
+                            <h2 data-design-text-token="headline-md"
+                                class="font-headline text-headline-md text-light-on-surface">3. Repeat Schedule
+                                (Recurring Job)</h2>
+                            <p data-design-text-token="body-md"
+                                class="font-body text-body-md text-light-on-surface-variant">Automatically creates the
+                                next cycle in Pending on the repeat date.</p>
+                        </div>
+
+                        <label
+                            class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-low cursor-pointer min-h-[40px]">
+                            <input id="repeatToggle" type="checkbox" checked onchange="toggleRepeatOptions()"
+                                class="rounded border-light-outline-variant text-light-primary focus:ring-light-primary">
+                            <span data-design-text-token="label-lg"
+                                class="font-label text-label-lg text-light-on-surface">Repeat Job</span>
+                        </label>
+                    </div>
+
+                    <div id="repeatOptions" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                        <div class="flex flex-col gap-gutter-xs">
+                            <label for="repeatFreq" data-design-text-token="label-lg"
+                                class="font-label text-label-lg text-light-on-surface">Frequency</label>
+                            <select id="repeatFreq"
+                                class="rounded border-light-outline-variant bg-light-surface-container-lowest text-body-md text-light-on-surface min-h-[44px]">
+                                <option value="Monthly" selected>Monthly</option>
+                                <option value="Quarterly">Quarterly</option>
+                                <option value="Yearly">Yearly</option>
+                            </select>
+                        </div>
+
+                        <div class="flex flex-col gap-gutter-xs">
+                            <label for="repeatCreateDay" data-design-text-token="label-lg"
+                                class="font-label text-label-lg text-light-on-surface">Appears in Pending On</label>
+                            <select id="repeatCreateDay"
+                                class="rounded border-light-outline-variant bg-light-surface-container-lowest text-body-md text-light-on-surface min-h-[44px]">
+                                <option>1st of every month</option>
+                                <option>5th of every month</option>
+                                <option>10th of every month</option>
+                                <option>15th of every month</option>
+                            </select>
+                        </div>
+
+                        <div class="flex flex-col gap-gutter-xs">
+                            <label for="repeatDueDay" data-design-text-token="label-lg"
+                                class="font-label text-label-lg text-light-on-surface">Cycle Due Date</label>
+                            <select id="repeatDueDay"
+                                class="rounded border-light-outline-variant bg-light-surface-container-lowest text-body-md text-light-on-surface min-h-[44px]">
+                                <option>20th of the month</option>
+                                <option>11th of the month</option>
+                                <option>15th of the month</option>
+                                <option>Last day of month</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 4: Optional Sub-task Tick-List -->
+                <section
+                    class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-gutter-md border-b border-light-outline-variant pb-gutter-sm">
+                        <div>
+                            <h2 data-design-text-token="headline-md"
+                                class="font-headline text-headline-md text-light-on-surface">4. Checklist Inside Job
+                                (Optional)</h2>
+                            <p data-design-text-token="body-md"
+                                class="font-body text-body-md text-light-on-surface-variant">Job stays Pending until all
+                                checklist steps (e.g. GSTR-1 and GSTR-3B) are done.</p>
+                        </div>
+                        <button type="button" onclick="addChecklistItem()"
+                            class="inline-flex items-center gap-gutter-xs min-h-[40px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-low text-light-primary font-label text-label-lg hover:bg-light-surface-container transition-colors duration-state-change">
+                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+                            <span data-design-text-token="label-lg">Add Step</span>
+                        </button>
+                    </div>
+
+                    <div id="checklistItems" class="flex flex-col gap-gutter-sm">
+                        <div class="flex items-center gap-gutter-sm">
+                            <span class="material-symbols-outlined text-light-on-surface-variant"
+                                aria-hidden="true">check_box_outline_blank</span>
+                            <input type="text" value="GSTR-1 Filing"
+                                class="flex-1 rounded border-light-outline-variant text-body-md min-h-[40px]">
+                        </div>
+                        <div class="flex items-center gap-gutter-sm">
+                            <span class="material-symbols-outlined text-light-on-surface-variant"
+                                aria-hidden="true">check_box_outline_blank</span>
+                            <input type="text" value="GSTR-3B Filing"
+                                class="flex-1 rounded border-light-outline-variant text-body-md min-h-[40px]">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Form Actions -->
+                <div class="flex flex-wrap items-center justify-end gap-gutter-md pt-gutter-sm">
+                    <a href="../boss-dashboard/BossDashboard.html"
+                        class="inline-flex items-center justify-center min-h-[44px] px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change">
+                        <span data-design-text-token="label-lg">Cancel</span>
+                    </a>
+
+                    <button data-component-id="button-primary" data-component-type="button"
+                        data-component-variant="primary" type="submit"
+                        class="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">check</span>
+                        <span data-design-text-token="label-lg">Save Work Entry</span>
+                    </button>
+                </div>
+
+            </form>
+        </main>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastBanner" hidden
+        class="fixed bottom-gutter-lg right-gutter-lg z-40 bg-light-primary text-light-on-primary px-gutter-lg py-gutter-md rounded-md shadow-lg">
+        <span id="toastText" data-design-text-token="body-md" class="font-body text-body-md"></span>
+    </div>
+
+    <script>
+        function toggleRepeatOptions() {
+            var checked = document.getElementById('repeatToggle').checked;
+            var box = document.getElementById('repeatOptions');
+            if (checked) {
+                box.removeAttribute('hidden');
+            } else {
+                box.setAttribute('hidden', '');
+            }
+        }
+
+        function addChecklistItem() {
+            var container = document.getElementById('checklistItems');
+            var row = document.createElement('div');
+            row.className = 'flex items-center gap-gutter-sm';
+            row.innerHTML =
+                '<span class="material-symbols-outlined text-light-on-surface-variant" aria-hidden="true">check_box_outline_blank</span>' +
+                '<input type="text" placeholder="Enter checklist step..." class="flex-1 rounded border-light-outline-variant text-body-md min-h-[40px]">';
+            container.appendChild(row);
+        }
+
+        function handleSaveWork(e) {
+            e.preventDefault();
+            var client = document.getElementById('workClient').value;
+            var banner = document.getElementById('toastBanner');
+            document.getElementById('toastText').textContent =
+                'Work BVC/26-27/0048 for ' + client + ' saved to Pending.';
+            banner.removeAttribute('hidden');
+            setTimeout(function () {
+                banner.setAttribute('hidden', '');
+            }, 3200);
+        }
+    </script>
+
+
+</body>
+
+</html>
