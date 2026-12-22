@@ -4,14 +4,27 @@ export default function StaffList({ staffList, work, onAddStaff }) {
   const [name, setName] = useState('');
   const [role, setRole] = useState('');
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    if (!name.trim()) return setError('Please enter the staff name.');
-    onAddStaff({ name, role });
-    setName('');
-    setRole('');
+    if (saving) return;
+    const clean = name.trim();
+    if (!clean) return setError('Please enter the staff name.');
+    if (staffList.some((s) => s.name.toLowerCase() === clean.toLowerCase())) {
+      return setError('This staff member already exists.');
+    }
     setError('');
+    setSaving(true);
+    try {
+      await onAddStaff({ name: clean, role: role.trim() });
+      setName('');
+      setRole('');
+    } catch (err) {
+      setError(err?.message || 'Failed to add staff.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -47,9 +60,9 @@ export default function StaffList({ staffList, work, onAddStaff }) {
           </div>
           {error && <p className="form-error">{error}</p>}
           <div className="entry-actions" style={{ justifyContent: 'flex-start' }}>
-            <button type="submit" className="btn btn-primary">
+            <button type="submit" className="btn btn-primary" disabled={saving}>
               <span className="material-symbols-outlined" aria-hidden="true">add</span>
-              Add Staff
+              {saving ? 'Adding...' : 'Add Staff'}
             </button>
           </div>
         </form>

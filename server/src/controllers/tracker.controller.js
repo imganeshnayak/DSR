@@ -148,20 +148,33 @@ export async function createClient(req, res) {
   res.status(201).json({ client: created, nextRefNum: refNum + 1 });
 }
 
+function nextStaffKey(list) {
+  const maxNum = list.reduce((max, s) => {
+    const m = /^Staff\s+(\d+)$/i.exec(s.key || '');
+    return m ? Math.max(max, Number(m[1])) : max;
+  }, 0);
+  return `Staff ${maxNum + 1}`;
+}
+
 export async function createStaff(req, res) {
   const name = String(req.body.name || '').trim();
   if (!name) return res.status(400).json({ error: 'Staff name is required.' });
   const role = String(req.body.role || '').trim();
 
   if (!isDBConnected()) {
-    const key = `Staff ${memoryStore.staff.length + 1}`;
+    const exists = memoryStore.staff.some((s) => s.name.toLowerCase() === name.toLowerCase());
+    if (exists) return res.status(409).json({ error: 'This staff member already exists.' });
+    const key = nextStaffKey(memoryStore.staff);
     const item = { key, label: `${key} (${name})`, name, role };
     memoryStore.staff.push(item);
     return res.status(201).json(item);
   }
 
-  const count = await Staff.countDocuments();
-  const key = `Staff ${count + 1}`;
+  const existing = await Staff.findOne({ name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }).lean();
+  if (existing) return res.status(409).json({ error: 'This staff member already exists.' });
+
+  const allStaff = await Staff.find().select('key').lean();
+  const key = nextStaffKey(allStaff);
   const created = await Staff.create({ key, label: `${key} (${name})`, name, role });
   res.status(201).json(created);
 }

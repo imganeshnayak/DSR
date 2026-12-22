@@ -146,13 +146,16 @@ export default function App() {
 
   const handleAddStaff = async ({ name, role }) => {
     const clean = name.trim();
-    if (!clean) return;
+    if (!clean) return false;
     try {
       const created = await createStaffApi({ name: clean, role: (role || '').trim() });
       setStaffList((list) => [...list, created]);
       showToast(`${created.label} added.`);
+      return true;
     } catch (err) {
-      showToast(err?.response?.data?.error || 'Failed to add staff.');
+      const msg = err?.response?.data?.error || 'Failed to add staff.';
+      showToast(msg);
+      throw new Error(msg);
     }
   };
 
