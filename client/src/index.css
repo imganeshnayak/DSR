@@ -54,6 +54,10 @@ select:focus, input:focus { outline: 2px solid var(--primary); outline-offset: 0
   background: var(--surface-lowest); border-right: 1px solid var(--outline-variant);
   display: flex; flex-direction: column; gap: 24px; padding: 20px 16px;
 }
+.sidebar-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mobile-menu-btn { display: none; }
+.sidebar-backdrop { display: none; }
+.sidebar-drawer { display: flex; flex-direction: column; gap: 24px; flex: 1; }
 .brand { display: flex; flex-direction: column; gap: 10px; }
 .logo {
   width: 44px; height: 44px; border-radius: 8px; flex: none;
@@ -271,13 +275,29 @@ td .sub { font-size: 12px; font-weight: 700; color: var(--on-surface-variant); d
 @media (max-width: 900px) {
   .layout { flex-direction: column; }
   .sidebar {
-    width: 100%; height: auto; position: static; overflow-y: visible;
+    width: 100%; height: auto; position: sticky; top: 0; z-index: 30; overflow: visible;
     border-right: 0; border-bottom: 1px solid var(--outline-variant);
+    padding: 12px 16px; gap: 0;
   }
-  .brand { flex-direction: row; align-items: center; }
-  .tabs { flex-direction: row; flex-wrap: wrap; }
-  .side-actions { flex-direction: row; margin-top: 0; }
-  .side-actions .btn { flex: 1; }
+  .brand { flex-direction: row; align-items: center; gap: 10px; }
+  .brand .logo { width: 38px; height: 38px; }
+  .mobile-menu-btn { display: flex; }
+  .sidebar-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 25;
+    background: rgba(26, 28, 30, .4);
+  }
+  .sidebar-drawer { display: none; }
+  .sidebar.open .sidebar-drawer {
+    display: flex; position: absolute; left: 0; right: 0; top: 100%; z-index: 30;
+    background: var(--surface-lowest); border-bottom: 1px solid var(--outline-variant);
+    padding: 12px 16px 16px; gap: 16px;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, .14);
+    max-height: calc(100vh - 64px); overflow-y: auto;
+  }
+  .tabs { flex-direction: column; gap: 4px; }
+  .tabs a { min-height: 44px; }
+  .side-actions { flex-direction: row; margin-top: 0; gap: 8px; }
+  .side-actions .btn { flex: 1; min-height: 44px; }
 }
 
 /* New Work Entry page */
