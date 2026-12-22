@@ -1,0 +1,18 @@
+[build]
+  base = "client"
+  command = "npm run build"
+  publish = "dist"
+
+# SPA fallback for React Router (client-side routes)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Optional: proxy /api to the Render backend without rebuilding the frontend.
+# Remove or update the destination once your Render service URL is known.
+# [[redirects]]
+#   from = "/api/*"
+#   to = "https://dsr-server.onrender.com/api/:splat"
+#   status = 200
+#   force = true

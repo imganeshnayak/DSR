@@ -4,7 +4,7 @@ React/Vite frontend (`client/`), Express/Mongoose backend (`server/`), and Mongo
 
 ## Deployment setup
 
-Hosting: **MongoDB Atlas** (database), **Render** (API), **Vercel** (frontend).
+Hosting: **MongoDB Atlas** (database), **Render** (API), **Netlify** (frontend; Vercel config also included as an alternative).
 
 ### 1. MongoDB Atlas
 
@@ -30,19 +30,24 @@ Set these environment variables in Render:
 | `NODE_ENV` | `production` |
 | `MONGO_URI` | Atlas connection string from step 1 |
 | `JWT_SECRET` | Long random secret (Blueprint generates one automatically) |
-| `CLIENT_URL` | Your Vercel URL, e.g. `https://dsr.vercel.app` (update after step 3) |
+| `CLIENT_URL` | Your Netlify URL, e.g. `https://dsr.netlify.app` (update after step 3) |
 
 Copy the Render service URL (e.g. `https://dsr-server.onrender.com`) for the next step.
 
 > Render's free plan sleeps after inactivity; the first request after idle may take ~30–60s.
 
-### 3. Vercel (frontend)
+### 3. Netlify (frontend)
 
-1. **Add New → Project** and import `https://github.com/imganeshnayak/DSR.git`.
-2. Set **Root Directory** to `client` (`client/vercel.json` configures Vite build and SPA rewrites).
-3. Add environment variable:
-   - `VITE_API_URL` = `https://<your-render-service>.onrender.com/api`
-4. Deploy, then set `CLIENT_URL` on Render to the Vercel URL (comma-separated if you have multiple origins) so CORS allows requests.
+`netlify.toml` at the repo root configures the build automatically (`base = "client"`, `command = "npm run build"`, `publish = "dist"`) plus the React Router SPA redirect.
+
+1. In Netlify: **Add new site → Import an existing project → GitHub** and select `imganeshnayak/DSR`.
+2. Keep the auto-detected settings from `netlify.toml` and deploy.
+3. Under **Site configuration → Environment variables**, add:
+   - `VITE_API_URL` = `https://<your-render-service>.onrender.com/api` (add after step 2 / when the Render URL exists, then **Trigger a deploy** — Vite bakes this value at build time).
+   - Alternatively, uncomment the `/api/*` proxy redirect in `netlify.toml` so you can change the backend URL without rebuilding.
+4. Copy the Netlify site URL (e.g. `https://dsr.netlify.app`) and set it as `CLIENT_URL` on Render so CORS allows requests.
+
+**Alternative — Vercel:** import the repo with **Root Directory** `client` (`client/vercel.json` configures Vite and SPA rewrites), set `VITE_API_URL` to `https://<your-render-service>.onrender.com/api`, then set `CLIENT_URL` on Render to the Vercel URL.
 
 ### Environment variables reference
 
