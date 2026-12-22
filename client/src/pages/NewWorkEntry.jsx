@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { NEW_WORK_JOB_TYPES } from '../data/mockData.js';
+import { NEW_WORK_JOB_TYPES } from '../constants/options.js';
 
 const STATUSES = ['Pending', 'In Progress', 'Waiting for Client'];
 const FREQUENCIES = ['Monthly', 'Quarterly', 'Yearly'];

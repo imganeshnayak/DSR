@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { CompleteModal } from '../components/Modals.jsx';
-import { JOB_TYPE_FILTERS } from '../data/mockData.js';
+import { JOB_TYPE_FILTERS } from '../constants/options.js';
 import { inr } from '../utils/format.js';
 
 function KpiCard({ label, icon, iconClass, value, sub, subClass = '', valueClass = '' }) {

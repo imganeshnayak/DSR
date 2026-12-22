@@ -6,5 +6,5 @@ dist/
 .vercel/
 .netlify/
 .render/
-data/
+/data/
 *.log

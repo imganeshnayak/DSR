@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PAYMENT_MODES } from '../data/mockData.js';
+import { PAYMENT_MODES } from '../constants/options.js';
 import { inr } from '../utils/format.js';
 
 function Shell({ title, sub, size, onClose, children }) {
