@@ -344,6 +344,23 @@ td .sub { font-size: 12px; font-weight: 700; color: var(--on-surface-variant); d
 .combobox-item:hover, .combobox-item.selected { background: var(--surface-low); }
 .combobox-meta { font-size: 12px; color: var(--on-surface-variant); white-space: nowrap; }
 .combobox-empty { padding: 12px; color: var(--on-surface-variant); font-size: 14px; }
+
+/* Auth pages */
+.auth-page {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  padding: 24px; background: var(--surface);
+}
+.auth-card {
+  width: 100%; max-width: 420px; background: var(--surface-lowest);
+  border: 1px solid var(--outline-variant); border-radius: 12px;
+  padding: 28px; display: flex; flex-direction: column; gap: 16px;
+}
+.auth-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.auth-head h1 { font-size: 22px; line-height: 28px; font-weight: 700; }
+.auth-head p { color: var(--on-surface-variant); margin-top: 2px; }
+.auth-foot { text-align: center; color: var(--on-surface-variant); }
+.auth-foot a { color: var(--primary); font-weight: 700; text-decoration: none; }
+.auth-foot a:hover { text-decoration: underline; }
 .entry-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 16px; padding-top: 8px; }
 .entry-actions .btn { text-decoration: none; padding: 8px 24px; min-height: 44px; }
 @media (max-width: 639px) {

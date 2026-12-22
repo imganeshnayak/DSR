@@ -8,9 +8,11 @@ import {
   recordReceipt,
   toggleChecklist,
 } from '../controllers/tracker.controller.js';
+import { requireAuth } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
+router.use(requireAuth);
 router.get('/bootstrap', getBootstrap);
 router.post('/clients', createClient);
 router.post('/staff', createStaff);

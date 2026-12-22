@@ -4,6 +4,16 @@ const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
 });
 
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+export const loginApi = (credentials) => api.post('/auth/login', credentials).then((r) => r.data);
+export const registerApi = (payload) => api.post('/auth/register', payload).then((r) => r.data);
+export const fetchMeApi = () => api.get('/auth/me').then((r) => r.data);
+
 export const fetchBootstrap = () => api.get('/bootstrap').then((r) => r.data);
 export const createClientApi = (client) => api.post('/clients', client).then((r) => r.data);
 export const createStaffApi = (staff) => api.post('/staff', staff).then((r) => r.data);

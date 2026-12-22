@@ -118,7 +118,7 @@ export default function ClientEntry({ nextRef, clientsList, onSave }) {
               <div className="field">
                 <label htmlFor="clientContact">Contact Person / Signatory</label>
                 <input
-                  id="clientContact" type="text" value={contact} placeholder="e.g. Ramesh Shetty"
+                  id="clientContact" type="text" value={contact} placeholder="e.g. John Doe"
                   onChange={(e) => setContact(e.target.value)}
                 />
               </div>

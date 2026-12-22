@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Route, Routes, useNavigate } from 'react-router-dom';
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { Agentation } from 'agentation';
 import Sidebar from './components/Sidebar.jsx';
 import { Toast } from './components/Modals.jsx';
@@ -7,10 +7,12 @@ import ClientEntry from './pages/ClientEntry.jsx';
 import ClientMaster from './pages/ClientMaster.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import FeesPending from './pages/FeesPending.jsx';
+import Login from './pages/Login.jsx';
 import NewWorkEntry from './pages/NewWorkEntry.jsx';
+import Register from './pages/Register.jsx';
 import StaffMaster from './pages/StaffMaster.jsx';
 import {
-  completeWorkApi, createClientApi, createStaffApi, createWorkApi, fetchBootstrap, recordReceiptApi, toggleChecklistApi,
+  completeWorkApi, createClientApi, createStaffApi, createWorkApi, fetchBootstrap, fetchMeApi, loginApi, recordReceiptApi, registerApi, toggleChecklistApi,
 } from './services/api.js';
 
 const EMPTY_MODES = {
@@ -21,6 +23,8 @@ const EMPTY_MODES = {
 };
 
 export default function App() {
+  const [token, setToken] = useState(() => localStorage.getItem('token') || '');
+  const [user, setUser] = useState(null);
   const [work, setWork] = useState([]);
   const [fees, setFees] = useState([]);
   const [modes, setModes] = useState(EMPTY_MODES);
@@ -40,10 +44,12 @@ export default function App() {
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
   useEffect(() => {
+    if (!token) return;
     let active = true;
-    fetchBootstrap()
-      .then((data) => {
+    Promise.all([fetchMeApi(), fetchBootstrap()])
+      .then(([meData, data]) => {
         if (!active) return;
+        if (meData?.user) setUser(meData.user);
         if (Array.isArray(data.work)) setWork(data.work);
         if (Array.isArray(data.fees)) setFees(data.fees);
         if (data.modes) setModes(data.modes);
@@ -52,11 +58,50 @@ export default function App() {
         if (Array.isArray(data.clientsList)) setClientsList(data.clientsList);
         if (typeof data.nextRefNum === 'number') setNextRefNum(data.nextRefNum);
       })
-      .catch(() => {
-        if (active) showToast('Could not connect to backend server.');
+      .catch((err) => {
+        if (!active) return;
+        if (err?.response?.status === 401) {
+          localStorage.removeItem('token');
+          setToken('');
+          setUser(null);
+          navigate('/login');
+          return;
+        }
+        showToast('Could not connect to backend server.');
       });
     return () => { active = false; };
-  }, []);
+  }, [token]);
+
+  const handleLogin = async (credentials) => {
+    const data = await loginApi(credentials);
+    localStorage.setItem('token', data.token);
+    setToken(data.token);
+    setUser(data.user);
+    showToast(`Welcome back, ${data.user.name}.`);
+    navigate('/');
+  };
+
+  const handleRegister = async (payload) => {
+    const data = await registerApi(payload);
+    localStorage.setItem('token', data.token);
+    setToken(data.token);
+    setUser(data.user);
+    showToast(`Account created for ${data.user.name}.`);
+    navigate('/');
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    setToken('');
+    setUser(null);
+    setWork([]);
+    setFees([]);
+    setModes(EMPTY_MODES);
+    setCompleted(0);
+    setStaffList([]);
+    setClientsList([]);
+    navigate('/login');
+  };
 
   const nextRefLabel = `BVC/26-27/${String(nextRefNum).padStart(4, '0')}`;
 
@@ -161,10 +206,24 @@ export default function App() {
     showToast('Excel report exported for all pending work and fee lists.');
   };
 
+  if (!token) {
+    return (
+      <>
+        <Routes>
+          <Route path="/login" element={<Login onLogin={handleLogin} />} />
+          <Route path="/register" element={<Register onRegister={handleRegister} />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+        {import.meta.env.DEV && <Agentation appName="BVC Work & Fee Tracker" />}
+        <Toast text={toast} />
+      </>
+    );
+  }
+
   return (
     <>
       <div className="layout">
-        <Sidebar onExport={handleExport} />
+        <Sidebar user={user} onExport={handleExport} onLogout={handleLogout} />
         <div className="content">
           <Routes>
             <Route
@@ -181,6 +240,7 @@ export default function App() {
             <Route path="/new-work" element={<NewWorkEntry staffList={staffList} clientsList={clientsList} onSave={handleAddWork} />} />
             <Route path="/fees" element={<FeesPending fees={fees} work={work} onRecordReceipt={handleReceipt} />} />
             <Route path="/staff" element={<StaffMaster staffList={staffList} work={work} onAddStaff={handleAddStaff} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
       </div>

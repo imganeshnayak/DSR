@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 
-export default function Sidebar({ onExport }) {
+export default function Sidebar({ user, onExport, onLogout }) {
+  const roleLabel = user?.role === 'staff' ? 'Staff View' : 'Principal View';
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -8,7 +9,7 @@ export default function Sidebar({ onExport }) {
           <span className="material-symbols-outlined">account_balance</span>
         </div>
         <div>
-          <span className="badge-view">Principal View</span>
+          <span className="badge-view">{user?.name ? `${user.name} • ${roleLabel}` : roleLabel}</span>
           <p>{new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</p>
         </div>
       </div>
@@ -44,6 +45,10 @@ export default function Sidebar({ onExport }) {
         <button type="button" className="btn btn-secondary" onClick={onExport}>
           <span className="material-symbols-outlined" aria-hidden="true">download</span>
           Export Excel
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={onLogout}>
+          <span className="material-symbols-outlined" aria-hidden="true">logout</span>
+          Logout
         </button>
       </div>
     </aside>

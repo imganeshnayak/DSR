@@ -9,6 +9,7 @@ export const PAYMENT_MODE_KEYS = {
 };
 
 export const memoryStore = {
+  users: [],
   staff: [],
   clients: [],
   work: [],
