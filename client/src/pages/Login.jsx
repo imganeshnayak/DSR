@@ -42,7 +42,7 @@ export default function Login({ onLogin }) {
             type="email"
             autoComplete="email"
             value={email}
-            placeholder="e.g. principal@bvc.in"
+            placeholder="e.g. [EMAIL_ADDRESS]"
             onChange={(e) => setEmail(e.target.value)}
           />
         </div>
