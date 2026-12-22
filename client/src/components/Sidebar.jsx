@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 
 export default function Sidebar({ user, onExport, onLogout }) {
-  const roleLabel = user?.role === 'staff' ? 'Staff View' : 'Principal View';
+  const roleLabel = user?.role === 'staff' ? 'Staff View' : 'Admin View';
   return (
     <aside className="sidebar">
       <div className="brand">
