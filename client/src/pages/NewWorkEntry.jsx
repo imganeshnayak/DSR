@@ -313,7 +313,7 @@ export default function NewWorkEntry({ staffList, clientsList, onSave }) {
 
           {error && <p className="form-error">{error}</p>}
 
-          <div className="entry-actions">
+          <div className="entry-actions" style={{ justifyContent: 'center' }}>
             <Link to="/" className="btn btn-ghost" style={{ minHeight: 44 }}>Cancel</Link>
             <button type="submit" className="btn btn-primary" style={{ minHeight: 44 }} disabled={saving}>
               <span className="material-symbols-outlined" aria-hidden="true">check</span>
