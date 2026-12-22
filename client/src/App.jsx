@@ -12,7 +12,7 @@ import NewWorkEntry from './pages/NewWorkEntry.jsx';
 import Register from './pages/Register.jsx';
 import StaffMaster from './pages/StaffMaster.jsx';
 import {
-  completeWorkApi, createClientApi, createStaffApi, createWorkApi, fetchBootstrap, fetchMeApi, loginApi, recordReceiptApi, registerApi, toggleChecklistApi,
+  completeWorkApi, createClientApi, createStaffApi, createWorkApi, fetchBootstrap, fetchMeApi, loginApi, recordReceiptApi, registerApi, toggleChecklistApi, updateDelayReasonApi,
 } from './services/api.js';
 
 const EMPTY_MODES = {
@@ -105,16 +105,29 @@ export default function App() {
 
   const nextRefLabel = `BVC/26-27/${String(nextRefNum).padStart(4, '0')}`;
 
-  const handleComplete = async (item) => {
+  const handleComplete = async (item, delayReason) => {
     const id = item._id || item.ref;
     try {
-      const res = await completeWorkApi(id);
+      const res = await completeWorkApi(id, delayReason);
       setWork((ws) => ws.filter((w) => (w._id ? w._id !== id : w.ref !== id)));
       if (typeof res?.completed === 'number') setCompleted(res.completed);
       else setCompleted((c) => c + 1);
       showToast('Work marked Completed and moved to Completed list.');
     } catch (err) {
       showToast(err?.response?.data?.error || 'Failed to mark work completed.');
+    }
+  };
+
+  const handleDelayReason = async (item, delayReason) => {
+    const id = item._id || item.ref;
+    try {
+      const res = await updateDelayReasonApi(id, delayReason);
+      if (res?.work) {
+        setWork((ws) => ws.map((w) => ((w._id ? w._id === id : w.ref === id) ? res.work : w)));
+      }
+      showToast(delayReason ? 'Delay note saved.' : 'Delay note cleared.');
+    } catch (err) {
+      showToast(err?.response?.data?.error || 'Failed to save delay note.');
     }
   };
 
@@ -239,7 +252,7 @@ export default function App() {
               element={(
                 <Dashboard
                   work={work} fees={fees} modes={modes} completed={completed} staffList={staffList} clientsList={clientsList}
-                  onCompleteWork={handleComplete} onToggleChecklist={handleToggleChecklist}
+                  onCompleteWork={handleComplete} onToggleChecklist={handleToggleChecklist} onUpdateDelayReason={handleDelayReason}
                 />
               )}
             />

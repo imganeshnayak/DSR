@@ -39,6 +39,7 @@ const workSchema = new mongoose.Schema(
     fee: { type: Number, default: 0, min: 0 },
     repeat: { type: repeatSchema, default: null },
     checklist: { type: [checklistItemSchema], default: [] },
+    delayReason: { type: String, default: '', trim: true },
   },
   { timestamps: true },
 );

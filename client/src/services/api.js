@@ -20,8 +20,10 @@ export const createStaffApi = (staff) => api.post('/staff', staff).then((r) => r
 export const createWorkApi = (work) => api.post('/work', work).then((r) => r.data);
 export const toggleChecklistApi = (ref, index, done) =>
   api.patch(`/work/${encodeURIComponent(ref)}/checklist`, { index, done }).then((r) => r.data);
-export const completeWorkApi = (ref) =>
-  api.patch(`/work/${encodeURIComponent(ref)}/complete`).then((r) => r.data);
+export const updateDelayReasonApi = (ref, delayReason) =>
+  api.patch(`/work/${encodeURIComponent(ref)}/delay-reason`, { delayReason }).then((r) => r.data);
+export const completeWorkApi = (ref, delayReason) =>
+  api.patch(`/work/${encodeURIComponent(ref)}/complete`, delayReason !== undefined ? { delayReason } : {}).then((r) => r.data);
 export const recordReceiptApi = (ref, amount, mode) =>
   api.post(`/fees/${encodeURIComponent(ref)}/receipt`, { amount, mode }).then((r) => r.data);
 

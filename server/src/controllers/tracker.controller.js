@@ -391,18 +391,41 @@ export async function toggleChecklist(req, res) {
   res.json({ work: item });
 }
 
+export async function updateDelayReason(req, res) {
+  const idOrRef = decodeURIComponent(req.params.ref);
+  const delayReason = String(req.body.delayReason || '').trim();
+
+  if (!isDBConnected()) {
+    const item = memoryStore.work.find((w) => w._id === idOrRef || w.ref === idOrRef);
+    if (!item) return res.status(404).json({ error: 'Work item not found.' });
+    item.delayReason = delayReason;
+    return res.json({ work: item });
+  }
+
+  const item = await Work.findOneAndUpdate(
+    idFilter(idOrRef),
+    { delayReason },
+    { new: true },
+  );
+  if (!item) return res.status(404).json({ error: 'Work item not found.' });
+  res.json({ work: item });
+}
+
 export async function completeWork(req, res) {
   const idOrRef = decodeURIComponent(req.params.ref);
+  const delayReason = req.body?.delayReason !== undefined ? String(req.body.delayReason).trim() : undefined;
 
   if (!isDBConnected()) {
     const idx = memoryStore.work.findIndex((w) => w._id === idOrRef || w.ref === idOrRef);
     if (idx === -1) return res.status(404).json({ error: 'Work item not found.' });
+    if (delayReason !== undefined) memoryStore.work[idx].delayReason = delayReason;
     memoryStore.work.splice(idx, 1);
     memoryStore.completed += 1;
     return res.json({ id: idOrRef, completed: memoryStore.completed });
   }
 
-  const updated = await Work.findOneAndUpdate(idFilter(idOrRef), { status: 'Completed' }, { new: true });
+  const update = { status: 'Completed', ...(delayReason !== undefined ? { delayReason } : {}) };
+  const updated = await Work.findOneAndUpdate(idFilter(idOrRef), update, { new: true });
   if (!updated) return res.status(404).json({ error: 'Work item not found.' });
 
   const state = await TrackerState.findOneAndUpdate(

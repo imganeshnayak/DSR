@@ -184,6 +184,10 @@ td .sub { font-size: 12px; font-weight: 700; color: var(--on-surface-variant); d
 .work-step input { width: 14px; height: 14px; min-height: 0; accent-color: var(--primary); cursor: pointer; }
 .work-step.done { color: var(--success); text-decoration: line-through; }
 .due-hot { color: var(--error); font-weight: 700; white-space: nowrap; }
+.delay-link {
+  background: none; border: 0; padding: 0; margin-top: 2px;
+  color: var(--primary); font-size: 12px; font-weight: 700; text-decoration: underline;
+}
 .nowrap { white-space: nowrap; }
 .right { text-align: right; }
 .money-green { color: var(--success); }

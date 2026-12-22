@@ -24,6 +24,8 @@ function Shell({ title, sub, size, onClose, children }) {
 export function CompleteModal({ work, onClose, onConfirm }) {
   const checklist = Array.isArray(work.checklist) ? work.checklist : [];
   const pendingSteps = checklist.filter((s) => (typeof s === 'string' ? true : !s.done)).length;
+  const isOverdue = work.dueLabel?.includes('Overdue');
+  const [delayReason, setDelayReason] = useState(work.delayReason || '');
 
   return (
     <Shell
@@ -58,6 +60,18 @@ export function CompleteModal({ work, onClose, onConfirm }) {
           )}
         </div>
       )}
+      {isOverdue && (
+        <div className="field">
+          <label className="lg" htmlFor="completeDelayReason">Reason for Delay (Optional)</label>
+          <input
+            id="completeDelayReason"
+            type="text"
+            value={delayReason}
+            placeholder="e.g. Client submitted bank statements late"
+            onChange={(e) => setDelayReason(e.target.value)}
+          />
+        </div>
+      )}
       <div className="fee-box">
         <span style={{ fontWeight: 700 }}>Fee Pending for This Work</span>
         <span className="amount tabular">{inr(work.fee)}</span>
@@ -65,8 +79,50 @@ export function CompleteModal({ work, onClose, onConfirm }) {
       </div>
       <div className="modal-actions">
         <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
-        <button type="button" className="btn btn-primary" onClick={() => onConfirm(work)}>Confirm Complete</button>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => onConfirm(work, isOverdue ? delayReason : undefined)}
+        >
+          Confirm Complete
+        </button>
       </div>
+    </Shell>
+  );
+}
+
+export function DelayReasonModal({ work, onClose, onSave }) {
+  const [reason, setReason] = useState(work.delayReason || '');
+
+  const save = (e) => {
+    e.preventDefault();
+    onSave(work, reason);
+    onClose();
+  };
+
+  return (
+    <Shell
+      title="Delay Reason (Optional)"
+      sub={`${work.ref} • ${work.client} — ${work.job}`}
+      size="sm"
+      onClose={onClose}
+    >
+      <form onSubmit={save} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div className="field">
+          <label className="lg" htmlFor="delayReasonInput">Description for Delay</label>
+          <input
+            id="delayReasonInput"
+            type="text"
+            value={reason}
+            placeholder="e.g. Waiting for client GST portal OTP / documents"
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </div>
+        <div className="modal-actions">
+          <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
+          <button type="submit" className="btn btn-primary">Save Note</button>
+        </div>
+      </form>
     </Shell>
   );
 }

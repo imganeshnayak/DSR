@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CompleteModal } from '../components/Modals.jsx';
+import { CompleteModal, DelayReasonModal } from '../components/Modals.jsx';
 import { JOB_TYPE_FILTERS } from '../constants/options.js';
 import { inr } from '../utils/format.js';
 
@@ -23,13 +23,14 @@ function statusPill(w) {
   return w.urgent ? 'pill-error' : 'pill-status';
 }
 
-export default function Dashboard({ work, fees, modes, completed, staffList, clientsList, onCompleteWork, onToggleChecklist }) {
+export default function Dashboard({ work, fees, modes, completed, staffList, clientsList, onCompleteWork, onToggleChecklist, onUpdateDelayReason }) {
   const [staff, setStaff] = useState('all');
   const [client, setClient] = useState('all');
   const [jobType, setJobType] = useState('all');
   const [due, setDue] = useState('all');
   const [urgentOnly, setUrgentOnly] = useState(false);
   const [completeTarget, setCompleteTarget] = useState(null);
+  const [delayTarget, setDelayTarget] = useState(null);
 
   const clients = useMemo(
     () => [...new Set([...clientsList.map((c) => c.name), ...work.map((w) => w.client)])].sort(),
@@ -182,7 +183,21 @@ export default function Dashboard({ work, fees, modes, completed, staffList, cli
                           w.sub && <span className="sub">{w.sub}</span>
                         )}
                       </td>
-                      <td><span className={w.urgent ? 'due-hot tabular' : 'nowrap tabular'}>{w.dueLabel}</span></td>
+                      <td>
+                        <span className={w.urgent ? 'due-hot tabular' : 'nowrap tabular'}>{w.dueLabel}</span>
+                        {w.dueLabel?.includes('Overdue') && (
+                          <div style={{ marginTop: 4 }}>
+                            {w.delayReason && <span className="sub" style={{ marginTop: 0 }}>Delay: {w.delayReason}</span>}
+                            <button
+                              type="button"
+                              className="delay-link"
+                              onClick={() => setDelayTarget(w)}
+                            >
+                              {w.delayReason ? 'Edit delay note' : '+ Add delay note'}
+                            </button>
+                          </div>
+                        )}
+                      </td>
                       <td className="nowrap">{w.staffLabel}</td>
                       <td className="nowrap"><span className={`pill ${statusPill(w)}`}>{w.status}</span></td>
                       <td className="right nowrap">
@@ -252,7 +267,14 @@ export default function Dashboard({ work, fees, modes, completed, staffList, cli
         <CompleteModal
           work={completeTarget}
           onClose={() => setCompleteTarget(null)}
-          onConfirm={(ref) => { onCompleteWork(ref); setCompleteTarget(null); }}
+          onConfirm={(item, delayReason) => { onCompleteWork(item, delayReason); setCompleteTarget(null); }}
+        />
+      )}
+      {delayTarget && (
+        <DelayReasonModal
+          work={delayTarget}
+          onClose={() => setDelayTarget(null)}
+          onSave={onUpdateDelayReason}
         />
       )}
     </main>
