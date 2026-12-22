@@ -144,11 +144,16 @@ export default function App() {
     }
   };
 
-  const handleAddStaff = async ({ name, role }) => {
+  const handleAddStaff = async ({ name, email, password, role }) => {
     const clean = name.trim();
     if (!clean) return false;
     try {
-      const created = await createStaffApi({ name: clean, role: (role || '').trim() });
+      const created = await createStaffApi({
+        name: clean,
+        email: (email || '').trim(),
+        password,
+        role: (role || '').trim(),
+      });
       setStaffList((list) => [...list, created]);
       showToast(`${created.label} added.`);
       return true;
@@ -242,7 +247,7 @@ export default function App() {
             <Route path="/client-entry" element={<ClientEntry nextRef={nextRefLabel} clientsList={clientsList} onSave={handleAddClient} />} />
             <Route path="/new-work" element={<NewWorkEntry staffList={staffList} clientsList={clientsList} onSave={handleAddWork} />} />
             <Route path="/fees" element={<FeesPending fees={fees} work={work} onRecordReceipt={handleReceipt} />} />
-            <Route path="/staff" element={<StaffMaster staffList={staffList} work={work} onAddStaff={handleAddStaff} />} />
+            <Route path="/staff" element={<StaffMaster user={user} staffList={staffList} work={work} onAddStaff={handleAddStaff} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>

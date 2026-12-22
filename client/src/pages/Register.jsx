@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 export default function Register({ onRegister }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState('principal');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
@@ -20,7 +19,7 @@ export default function Register({ onRegister }) {
     setError('');
     setLoading(true);
     try {
-      await onRegister({ name: name.trim(), email: email.trim(), password, role });
+      await onRegister({ name: name.trim(), email: email.trim(), password });
     } catch (err) {
       setError(err?.response?.data?.error || 'Registration failed.');
     } finally {
@@ -62,14 +61,6 @@ export default function Register({ onRegister }) {
             placeholder="e.g. john.doe@example.com"
             onChange={(e) => setEmail(e.target.value)}
           />
-        </div>
-
-        <div className="field">
-          <label className="lg" htmlFor="regRole">Role</label>
-          <select id="regRole" value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="principal">Principal</option>
-            <option value="staff">Staff</option>
-          </select>
         </div>
 
         <div className="field">

@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import Client from '../models/Client.js';
 import Staff from '../models/Staff.js';
+import User from '../models/User.js';
 import Work from '../models/Work.js';
 import Fee from '../models/Fee.js';
 import TrackerState from '../models/TrackerState.js';
@@ -158,24 +160,39 @@ function nextStaffKey(list) {
 
 export async function createStaff(req, res) {
   const name = String(req.body.name || '').trim();
-  if (!name) return res.status(400).json({ error: 'Staff name is required.' });
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const password = String(req.body.password || '');
   const role = String(req.body.role || '').trim();
+
+  if (!name || !email || password.length < 6) {
+    return res.status(400).json({ error: 'Staff name, valid email, and password (min 6 chars) are required.' });
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
 
   if (!isDBConnected()) {
     const exists = memoryStore.staff.some((s) => s.name.toLowerCase() === name.toLowerCase());
     if (exists) return res.status(409).json({ error: 'This staff member already exists.' });
+    const emailUsed = memoryStore.users.some((u) => u.email === email);
+    if (emailUsed) return res.status(409).json({ error: 'An account with this email already exists.' });
+
     const key = nextStaffKey(memoryStore.staff);
-    const item = { key, label: `${key} (${name})`, name, role };
+    const item = { key, label: `${key} (${name})`, name, email, role };
     memoryStore.staff.push(item);
+    memoryStore.users.push({ _id: crypto.randomUUID(), name, email, passwordHash, role: 'staff' });
     return res.status(201).json(item);
   }
 
   const existing = await Staff.findOne({ name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }).lean();
   if (existing) return res.status(409).json({ error: 'This staff member already exists.' });
 
+  const emailUsed = await User.findOne({ email }).lean();
+  if (emailUsed) return res.status(409).json({ error: 'An account with this email already exists.' });
+
   const allStaff = await Staff.find().select('key').lean();
   const key = nextStaffKey(allStaff);
-  const created = await Staff.create({ key, label: `${key} (${name})`, name, role });
+  await User.create({ name, email, passwordHash, role: 'staff' });
+  const created = await Staff.create({ key, label: `${key} (${name})`, name, email, role });
   res.status(201).json(created);
 }
 

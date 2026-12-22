@@ -17,7 +17,7 @@ export async function register(req, res) {
   const name = String(req.body.name || '').trim();
   const email = String(req.body.email || '').trim().toLowerCase();
   const password = String(req.body.password || '');
-  const role = req.body.role === 'staff' ? 'staff' : 'principal';
+  const role = 'principal';
 
   if (!name || !email || password.length < 6) {
     return res.status(400).json({ error: 'Name, valid email, and password (min 6 chars) are required.' });

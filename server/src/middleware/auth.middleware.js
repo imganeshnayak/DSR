@@ -18,3 +18,10 @@ export function requireAuth(req, res, next) {
     return res.status(401).json({ error: 'Invalid or expired token.' });
   }
 }
+
+export function requirePrincipal(req, res, next) {
+  if (req.user?.role !== 'principal') {
+    return res.status(403).json({ error: 'Only admin/principal can perform this action.' });
+  }
+  next();
+}
