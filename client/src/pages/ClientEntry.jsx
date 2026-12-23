@@ -69,13 +69,8 @@ export default function ClientEntry({ nextRef, clientsList, onSave }) {
       <div className="entry-topbar">
         <div className="entry-topbar-inner">
           <div className="entry-head-left">
-            <Link to="/" className="btn btn-low">
-              <span className="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-              Back to Dashboard
-            </Link>
             <div>
               <h1>Client Entry</h1>
-              <p>BVC &amp; Co., Chartered Accountants • Udupi</p>
             </div>
           </div>
           <div className="auto-ref">
@@ -231,7 +226,7 @@ export default function ClientEntry({ nextRef, clientsList, onSave }) {
 
           {error && <p className="form-error">{error}</p>}
 
-          <div className="entry-actions">
+          <div className="entry-actions" style={{ justifyContent: 'center' }}>
             <Link to="/" className="btn btn-ghost" style={{ minHeight: 44 }}>Cancel</Link>
             <button type="submit" className="btn btn-primary" style={{ minHeight: 44 }}>
               <span className="material-symbols-outlined" aria-hidden="true">check</span>

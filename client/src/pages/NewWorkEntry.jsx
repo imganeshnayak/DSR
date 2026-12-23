@@ -13,18 +13,10 @@ const DAY_OPTIONS = [
   }),
   { value: 'last', label: 'Last day of month' },
 ];
-const DEFAULT_CHECKLIST_BY_JOB = {
-  'GST Filing': ['GSTR-1 Filing', 'GSTR-3B Filing'],
-  'Income Tax Return': ['Computation of Income', 'ITR Filing & Verification'],
-  'TDS Return': ['Form 24Q / 26Q Preparation', 'TRACES Return Filing'],
-  'Income Tax Audit': ['Books & Bank Verification', 'Form 3CD & 3CA/3CB Filing'],
-  'ROC Annual Filing': ['AOC-4 Filing', 'MGT-7 / Form 8 & 11 Filing'],
-  'Other Advisory': [],
-};
 
 export default function NewWorkEntry({ staffList, clientsList, onSave }) {
-  const [client, setClient] = useState(clientsList[0]?.name || '');
-  const [clientQuery, setClientQuery] = useState(clientsList[0]?.name || '');
+  const [client, setClient] = useState('');
+  const [clientQuery, setClientQuery] = useState('');
   const [clientOpen, setClientOpen] = useState(false);
   const clientBoxRef = useRef(null);
   const [jobType, setJobType] = useState(NEW_WORK_JOB_TYPES[0]);
@@ -38,7 +30,7 @@ export default function NewWorkEntry({ staffList, clientsList, onSave }) {
   const [createDay, setCreateDay] = useState('1');
   const [dueDay, setDueDay] = useState('20');
   const [endDate, setEndDate] = useState('');
-  const [checklist, setChecklist] = useState(DEFAULT_CHECKLIST_BY_JOB[NEW_WORK_JOB_TYPES[0]] || []);
+  const [checklist, setChecklist] = useState([]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -103,7 +95,6 @@ export default function NewWorkEntry({ staffList, clientsList, onSave }) {
             </Link>
             <div>
               <h1>New Work Entry</h1>
-              <p>BVC &amp; Co., Chartered Accountants • Udupi</p>
             </div>
           </div>
           <div className="auto-ref">
@@ -170,11 +161,7 @@ export default function NewWorkEntry({ staffList, clientsList, onSave }) {
                 <select
                   id="workJobType"
                   value={jobType}
-                  onChange={(e) => {
-                    const nextType = e.target.value;
-                    setJobType(nextType);
-                    setChecklist(DEFAULT_CHECKLIST_BY_JOB[nextType] ? [...DEFAULT_CHECKLIST_BY_JOB[nextType]] : []);
-                  }}
+                  onChange={(e) => setJobType(e.target.value)}
                 >
                   {NEW_WORK_JOB_TYPES.map((j) => <option key={j}>{j}</option>)}
                 </select>
