@@ -33,7 +33,7 @@ export default function ClientList({ clientsList, work, fees }) {
   }, [clients, query]);
 
   return (
-    <main className="page">
+    <main className="page page-wide">
       <section className="block">
         <div className="section-head">
           <div>
