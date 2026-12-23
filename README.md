@@ -1,4 +1,4 @@
-# DSR — BVC Work & Fee Tracker
+# DSR — Work & Fee Tracker
 
 React/Vite frontend (`client/`), Express/Mongoose backend (`server/`), and MongoDB for persistence.
 
