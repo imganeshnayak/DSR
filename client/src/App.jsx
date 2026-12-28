@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { Agentation } from 'agentation';
 import Sidebar from './components/Sidebar.jsx';
+import LoadingScreen from './components/LoadingScreen.jsx';
 import { Toast } from './components/Modals.jsx';
 import ClientEntry from './pages/ClientEntry.jsx';
 import ClientMaster from './pages/ClientMaster.jsx';
@@ -32,9 +33,20 @@ export default function App() {
   const [staffList, setStaffList] = useState([]);
   const [clientsList, setClientsList] = useState([]);
   const [nextRefNum, setNextRefNum] = useState(1);
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('token')));
+  const [busyCount, setBusyCount] = useState(0);
   const [toast, setToast] = useState('');
   const toastTimer = useRef(null);
   const navigate = useNavigate();
+
+  const withBusy = async (fn) => {
+    setBusyCount((c) => c + 1);
+    try {
+      return await fn();
+    } finally {
+      setBusyCount((c) => Math.max(0, c - 1));
+    }
+  };
 
   const showToast = (msg) => {
     setToast(msg);
@@ -44,8 +56,12 @@ export default function App() {
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      setLoading(false);
+      return;
+    }
     let active = true;
+    setLoading(true);
     Promise.all([fetchMeApi(), fetchBootstrap()])
       .then(([meData, data]) => {
         if (!active) return;
@@ -68,6 +84,9 @@ export default function App() {
           return;
         }
         showToast('Could not connect to backend server.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => { active = false; };
   }, [token]);
@@ -105,7 +124,7 @@ export default function App() {
 
   const nextRefLabel = `BVC/26-27/${String(nextRefNum).padStart(4, '0')}`;
 
-  const handleComplete = async (item, delayReason) => {
+  const handleComplete = async (item, delayReason) => withBusy(async () => {
     const id = item._id || item.ref;
     try {
       const res = await completeWorkApi(id, delayReason);
@@ -116,9 +135,9 @@ export default function App() {
     } catch (err) {
       showToast(err?.response?.data?.error || 'Failed to mark work completed.');
     }
-  };
+  });
 
-  const handleDelayReason = async (item, delayReason) => {
+  const handleDelayReason = async (item, delayReason) => withBusy(async () => {
     const id = item._id || item.ref;
     try {
       const res = await updateDelayReasonApi(id, delayReason);
@@ -129,9 +148,9 @@ export default function App() {
     } catch (err) {
       showToast(err?.response?.data?.error || 'Failed to save delay note.');
     }
-  };
+  });
 
-  const handleToggleChecklist = async (item, index, done) => {
+  const handleToggleChecklist = async (item, index, done) => withBusy(async () => {
     const id = item._id || item.ref;
     try {
       const res = await toggleChecklistApi(id, index, done);
@@ -141,9 +160,9 @@ export default function App() {
     } catch (err) {
       showToast(err?.response?.data?.error || 'Failed to update checklist step.');
     }
-  };
+  });
 
-  const handleAddClient = async (client) => {
+  const handleAddClient = async (client) => withBusy(async () => {
     if (!client.name) return;
     try {
       const res = await createClientApi(client);
@@ -155,9 +174,9 @@ export default function App() {
     } catch (err) {
       showToast(err?.response?.data?.error || 'Failed to add client.');
     }
-  };
+  });
 
-  const handleAddStaff = async ({ name, email, password, role }) => {
+  const handleAddStaff = async ({ name, email, password, role }) => withBusy(async () => {
     const clean = name.trim();
     if (!clean) return false;
     try {
@@ -175,9 +194,9 @@ export default function App() {
       showToast(msg);
       throw new Error(msg);
     }
-  };
+  });
 
-  const handleReceipt = async (ref, amount, modeValue) => {
+  const handleReceipt = async (ref, amount, modeValue) => withBusy(async () => {
     try {
       const res = await recordReceiptApi(ref, amount, modeValue);
       if (Array.isArray(res?.fees)) setFees(res.fees);
@@ -186,9 +205,9 @@ export default function App() {
     } catch (err) {
       showToast(err?.response?.data?.error || 'Failed to record receipt.');
     }
-  };
+  });
 
-  const handleAddWork = async ({ client, jobType, status, description, staffLabel, dueDate, fee, repeat, checklist }) => {
+  const handleAddWork = async ({ client, jobType, status, description, staffLabel, dueDate, fee, repeat, checklist }) => withBusy(async () => {
     try {
       const res = await createWorkApi({ client, jobType, status, description, staffLabel, dueDate, fee, repeat, checklist });
       setWork((ws) => [...ws, res.work]);
@@ -199,7 +218,7 @@ export default function App() {
     } catch (err) {
       showToast(err?.response?.data?.error || 'Failed to save work entry.');
     }
-  };
+  });
 
   const handleExport = () => {
     const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
@@ -241,28 +260,49 @@ export default function App() {
     );
   }
 
+  if (token && loading && !user) {
+    return (
+      <>
+        <LoadingScreen
+          fullPage
+          title="Loading your workspace..."
+          subtitle="Connecting to the server and verifying your session."
+        />
+        <Toast text={toast} />
+      </>
+    );
+  }
+
   return (
     <>
+      {busyCount > 0 && <div className="loading-bar" role="progressbar" aria-label="Saving changes" />}
       <div className="layout">
         <Sidebar user={user} onExport={handleExport} onLogout={handleLogout} />
         <div className="content">
-          <Routes>
-            <Route
-              path="/"
-              element={(
-                <Dashboard
-                  work={work} fees={fees} modes={modes} completed={completed} staffList={staffList} clientsList={clientsList}
-                  onCompleteWork={handleComplete} onToggleChecklist={handleToggleChecklist} onUpdateDelayReason={handleDelayReason}
-                />
-              )}
+          {loading ? (
+            <LoadingScreen
+              title="Loading dashboard data..."
+              subtitle="Fetching clients, pending work, and fee records."
             />
-            <Route path="/clients" element={<ClientMaster clientsList={clientsList} work={work} fees={fees} />} />
-            <Route path="/client-entry" element={<ClientEntry nextRef={nextRefLabel} clientsList={clientsList} onSave={handleAddClient} />} />
-            <Route path="/new-work" element={<NewWorkEntry staffList={staffList} clientsList={clientsList} onSave={handleAddWork} />} />
-            <Route path="/fees" element={<FeesPending fees={fees} work={work} onRecordReceipt={handleReceipt} />} />
-            <Route path="/staff" element={<StaffMaster user={user} staffList={staffList} work={work} onAddStaff={handleAddStaff} />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          ) : (
+            <Routes>
+              <Route
+                path="/"
+                element={(
+                  <Dashboard
+                    work={work} fees={fees} modes={modes} completed={completed} staffList={staffList} clientsList={clientsList}
+                    onCompleteWork={handleComplete} onToggleChecklist={handleToggleChecklist} onUpdateDelayReason={handleDelayReason}
+                  />
+                )}
+              />
+              <Route path="/clients" element={<ClientMaster clientsList={clientsList} work={work} fees={fees} />} />
+              <Route path="/client-entry" element={<ClientEntry nextRef={nextRefLabel} clientsList={clientsList} onSave={handleAddClient} />} />
+              <Route path="/new-work" element={<NewWorkEntry staffList={staffList} clientsList={clientsList} onSave={handleAddWork} />} />
+              <Route path="/fees" element={<FeesPending fees={fees} work={work} onRecordReceipt={handleReceipt} />} />
+              <Route path="/staff" element={<StaffMaster user={user} staffList={staffList} work={work} onAddStaff={handleAddStaff} />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          )}
         </div>
       </div>
       {import.meta.env.DEV && <Agentation appName="BVC Work & Fee Tracker" />}
