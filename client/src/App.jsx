@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { Agentation } from 'agentation';
 import Sidebar from './components/Sidebar.jsx';
+import TopHeader from './components/TopHeader.jsx';
 import LoadingScreen from './components/LoadingScreen.jsx';
 import { Toast } from './components/Modals.jsx';
 import ClientEntry from './pages/ClientEntry.jsx';
@@ -279,6 +280,7 @@ export default function App() {
       <div className="layout">
         <Sidebar user={user} onExport={handleExport} onLogout={handleLogout} />
         <div className="content">
+          <TopHeader user={user} searchQuery={searchQuery} onSearchChange={setSearchQuery} />
           {loading ? (
             <LoadingScreen
               title="Loading dashboard data..."
@@ -291,6 +293,7 @@ export default function App() {
                 element={(
                   <Dashboard
                     work={work} fees={fees} modes={modes} completed={completed} staffList={staffList} clientsList={clientsList}
+                    searchQuery={searchQuery}
                     onCompleteWork={handleComplete} onToggleChecklist={handleToggleChecklist} onUpdateDelayReason={handleDelayReason}
                   />
                 )}
