@@ -812,21 +812,23 @@ td .sub { font-size: 12px; font-weight: 700; color: var(--on-surface-variant); d
 
 /* === Job Column Line Clamp, Tooltip & Repeat Pill === */
 .job-col {
+  min-width: 220px;
   max-width: 260px;
 }
 .job-cell-wrap {
   position: relative;
-  display: inline-block;
-  max-width: 100%;
+  display: block;
+  width: 100%;
   outline: none;
 }
-.job-clamp {
+.job.job-clamp {
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
   line-height: 1.4;
+  max-height: 4.2em;
 }
 .job-tooltip {
   visibility: hidden;

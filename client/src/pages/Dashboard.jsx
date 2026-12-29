@@ -206,7 +206,7 @@ export default function Dashboard({ user, work, fees, modes, completed, staffLis
                             })}
                           </div>
                         ) : (
-                          w.sub && <span className="sub">{w.sub}</span>
+                          w.sub && !(w.repeat?.frequency && w.sub.startsWith('Repeat ')) && <span className="sub">{w.sub}</span>
                         )}
                       </td>
                       <td>
