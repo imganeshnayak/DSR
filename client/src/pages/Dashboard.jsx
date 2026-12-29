@@ -36,24 +36,14 @@ export default function Dashboard({ user, work, fees, modes, completed, staffLis
   const [completeTarget, setCompleteTarget] = useState(null);
   const [delayTarget, setDelayTarget] = useState(null);
 
-  const baseWork = useMemo(() => {
-    if (isAdmin) return work;
-    const myKey = (user?.staffKey || '').toLowerCase();
-    const myName = (user?.name || '').toLowerCase();
-    return work.filter((w) =>
-      (myKey && (w.staffKey || '').toLowerCase() === myKey) ||
-      (myName && (w.staffLabel || '').toLowerCase().includes(myName)),
-    );
-  }, [work, isAdmin, user]);
-
   const clients = useMemo(
-    () => [...new Set([...clientsList.map((c) => c.name), ...baseWork.map((w) => w.client)])].sort(),
-    [clientsList, baseWork],
+    () => [...new Set([...clientsList.map((c) => c.name), ...work.map((w) => w.client)])].sort(),
+    [clientsList, work],
   );
 
   const q = searchQuery.trim().toLowerCase();
-  const visibleWork = baseWork.filter((w) =>
-    (!isAdmin || staff === 'all' || w.staffKey === staff) &&
+  const visibleWork = work.filter((w) =>
+    (staff === 'all' || w.staffKey === staff) &&
     (client === 'all' || w.client === client) &&
     (jobType === 'all' || w.jobType === jobType) &&
     (due === 'all' || w.group === due) &&
@@ -74,7 +64,7 @@ export default function Dashboard({ user, work, fees, modes, completed, staffLis
     return [...map.entries()].map(([clientName, items]) => ({ clientName, items }));
   }, [visibleWork]);
 
-  const urgentCount = baseWork.filter((w) => w.urgent).length;
+  const urgentCount = work.filter((w) => w.urgent).length;
   const pendingFees = fees.reduce((s, f) => s + (f.billed - f.received), 0);
   const receivedTotal = Object.values(modes).reduce((a, b) => a + b, 0);
 
@@ -94,7 +84,7 @@ export default function Dashboard({ user, work, fees, modes, completed, staffLis
       <section className="kpis" aria-label="Key office metrics">
         <KpiCard
           label="Pending Work" icon="pending_actions" iconClass="ic-primary" accentClass="kpi-indigo"
-          value={baseWork.length}
+          value={work.length}
           sub={`${urgentCount} Overdue / Due This Week`} subClass="kpi-pill-blue"
         />
         <KpiCard
