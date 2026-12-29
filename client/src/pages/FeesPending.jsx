@@ -57,18 +57,14 @@ export default function FeesPending({ fees, work = [], onRecordReceipt }) {
                       </td>
                     )}
                     <td className="nowrap mono">{f.ref}</td>
-                    <td><span className="job">{f.job || workByRef[f.ref]?.job || '—'}</span></td>
+                    <td><span className="job">{f.job || jobByRef[f.ref] || '—'}</span></td>
                     <td className="right nowrap tabular">{inr(f.billed)}</td>
                     <td className={`right nowrap tabular ${f.received > 0 ? 'money-green' : 'money-zero'}`}>{inr(f.received)}</td>
                     <td className="right nowrap tabular money-balance">{inr(f.billed - f.received)}</td>
                     <td className="right nowrap">
-                      {(isAdmin || isAssignedToUser(workByRef[f.ref], user)) ? (
-                        <button type="button" className="btn btn-secondary" onClick={() => setReceiptTarget(f)}>
-                          Record Receipt
-                        </button>
-                      ) : (
-                        <span className="muted" style={{ fontSize: 12 }}>Assigned only</span>
-                      )}
+                      <button type="button" className="btn btn-secondary" onClick={() => setReceiptTarget(f)}>
+                        Record Receipt
+                      </button>
                     </td>
                   </tr>
                 )),
