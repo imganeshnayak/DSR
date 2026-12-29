@@ -302,7 +302,7 @@ export default function App() {
               />
               <Route path="/clients" element={<ClientMaster clientsList={clientsList} work={work} fees={fees} />} />
               <Route path="/client-entry" element={<ClientEntry nextRef={nextRefLabel} clientsList={clientsList} onSave={handleAddClient} />} />
-              <Route path="/new-work" element={<NewWorkEntry staffList={staffList} clientsList={clientsList} onSave={handleAddWork} />} />
+              <Route path="/new-work" element={<NewWorkEntry user={user} staffList={staffList} clientsList={clientsList} onSave={handleAddWork} />} />
               <Route path="/fees" element={<FeesPending fees={fees} work={work} onRecordReceipt={handleReceipt} />} />
               <Route
                 path="/staff"
