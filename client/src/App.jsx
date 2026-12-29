@@ -37,6 +37,7 @@ export default function App() {
   const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('token')));
   const [busyCount, setBusyCount] = useState(0);
   const [toast, setToast] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const toastTimer = useRef(null);
   const navigate = useNavigate();
 
