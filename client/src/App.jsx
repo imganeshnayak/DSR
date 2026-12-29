@@ -293,6 +293,7 @@ export default function App() {
                 path="/"
                 element={(
                   <Dashboard
+                    user={user}
                     work={work} fees={fees} modes={modes} completed={completed} staffList={staffList} clientsList={clientsList}
                     searchQuery={searchQuery}
                     onCompleteWork={handleComplete} onToggleChecklist={handleToggleChecklist} onUpdateDelayReason={handleDelayReason}
@@ -303,7 +304,10 @@ export default function App() {
               <Route path="/client-entry" element={<ClientEntry nextRef={nextRefLabel} clientsList={clientsList} onSave={handleAddClient} />} />
               <Route path="/new-work" element={<NewWorkEntry staffList={staffList} clientsList={clientsList} onSave={handleAddWork} />} />
               <Route path="/fees" element={<FeesPending fees={fees} work={work} onRecordReceipt={handleReceipt} />} />
-              <Route path="/staff" element={<StaffMaster user={user} staffList={staffList} work={work} onAddStaff={handleAddStaff} />} />
+              <Route
+                path="/staff"
+                element={user?.role === 'staff' ? <Navigate to="/" replace /> : <StaffMaster user={user} staffList={staffList} work={work} onAddStaff={handleAddStaff} />}
+              />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           )}

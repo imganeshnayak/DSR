@@ -50,10 +50,12 @@ export default function Sidebar({ user, onExport, onLogout }) {
               <span className="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>
               Fees Pending
             </NavLink>
-            <NavLink to="/staff" onClick={close} className={({ isActive }) => (isActive ? 'active' : undefined)}>
-              <span className="material-symbols-outlined" aria-hidden="true">group</span>
-              Staff
-            </NavLink>
+            {user?.role !== 'staff' && (
+              <NavLink to="/staff" onClick={close} className={({ isActive }) => (isActive ? 'active' : undefined)}>
+                <span className="material-symbols-outlined" aria-hidden="true">group</span>
+                Staff
+              </NavLink>
+            )}
           </nav>
 
           <div className="side-actions">

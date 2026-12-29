@@ -26,7 +26,8 @@ function statusPill(w) {
   return w.urgent ? 'pill-error' : 'pill-status';
 }
 
-export default function Dashboard({ work, fees, modes, completed, staffList, clientsList, searchQuery = '', onCompleteWork, onToggleChecklist, onUpdateDelayReason }) {
+export default function Dashboard({ user, work, fees, modes, completed, staffList, clientsList, searchQuery = '', onCompleteWork, onToggleChecklist, onUpdateDelayReason }) {
+  const isAdmin = user?.role !== 'staff';
   const [staff, setStaff] = useState('all');
   const [client, setClient] = useState('all');
   const [jobType, setJobType] = useState('all');
@@ -90,14 +91,18 @@ export default function Dashboard({ work, fees, modes, completed, staffList, cli
           label="Completed This Month" icon="task_alt" iconClass="ic-success" accentClass="kpi-green"
           value={completed} sub="December 2026 filings & audits"
         />
-        <KpiCard
-          label="Fees Pending (₹)" icon="account_balance_wallet" iconClass="ic-warning" accentClass="kpi-amber"
-          value={inr(pendingFees)} sub={`Across ${fees.length} client bills`}
-        />
-        <KpiCard
-          label="Fees Received (Dec)" icon="payments" iconClass="ic-teal" accentClass="kpi-teal"
-          value={inr(receivedTotal)} sub="Cash • Bank • UPI • Transfer"
-        />
+        {isAdmin && (
+          <>
+            <KpiCard
+              label="Fees Pending (₹)" icon="account_balance_wallet" iconClass="ic-warning" accentClass="kpi-amber"
+              value={inr(pendingFees)} sub={`Across ${fees.length} client bills`}
+            />
+            <KpiCard
+              label="Fees Received (Dec)" icon="payments" iconClass="ic-teal" accentClass="kpi-teal"
+              value={inr(receivedTotal)} sub="Cash • Bank • UPI • Transfer"
+            />
+          </>
+        )}
       </section>
 
       <section className="work-section-card">
@@ -260,77 +265,79 @@ export default function Dashboard({ work, fees, modes, completed, staffList, cli
           )}
         </article>
 
-        <article className="summary-card">
-          <div className="summary-head">
-            <div>
-              <h2>Fees Received This Month by Mode</h2>
-              <p>December 2026 collections • Total {inr(receivedTotal)}</p>
-            </div>
-          </div>
-          <div className="donut-layout">
-            <div className="donut-chart-wrap" aria-label={`Total received ${inr(receivedTotal)}`}>
-              {(() => {
-                const entries = Object.entries(modes);
-                const colors = ['#0d9488', '#4f46e5', '#10b981', '#6ee7b7'];
-                const radius = 52;
-                const circumference = 2 * Math.PI * radius;
-                let cumulative = 0;
-
-                return (
-                  <svg viewBox="0 0 140 140" className="donut-svg">
-                    <circle
-                      cx="70"
-                      cy="70"
-                      r={radius}
-                      fill="none"
-                      stroke="#e2e8f0"
-                      strokeWidth="18"
-                    />
-                    {receivedTotal > 0 && entries.map(([mode, amount], idx) => {
-                      const pct = amount / receivedTotal;
-                      const dash = pct * circumference;
-                      const offset = -cumulative * circumference;
-                      cumulative += pct;
-                      if (amount <= 0) return null;
-                      return (
-                        <circle
-                          key={mode}
-                          cx="70"
-                          cy="70"
-                          r={radius}
-                          fill="none"
-                          stroke={colors[idx % colors.length]}
-                          strokeWidth="18"
-                          strokeDasharray={`${dash} ${circumference - dash}`}
-                          strokeDashoffset={offset}
-                          transform="rotate(-90 70 70)"
-                        />
-                      );
-                    })}
-                  </svg>
-                );
-              })()}
-              <div className="donut-center">
-                <span className="donut-total tabular">{inr(receivedTotal)}</span>
+        {isAdmin && (
+          <article className="summary-card">
+            <div className="summary-head">
+              <div>
+                <h2>Fees Received This Month by Mode</h2>
+                <p>December 2026 collections • Total {inr(receivedTotal)}</p>
               </div>
             </div>
-            <div className="donut-legend">
-              {Object.entries(modes).map(([mode, amount], idx) => {
-                const colors = ['#0d9488', '#4f46e5', '#10b981', '#6ee7b7'];
-                const pct = receivedTotal > 0 ? Math.round((amount / receivedTotal) * 100) : 0;
-                return (
-                  <div className="donut-legend-item" key={mode}>
-                    <span className="donut-dot" style={{ backgroundColor: colors[idx % colors.length] }} />
-                    <div className="donut-legend-text">
-                      <span className="donut-mode-name">{mode}</span>
-                      <span className="donut-mode-val tabular">{inr(amount)} ({pct}%)</span>
+            <div className="donut-layout">
+              <div className="donut-chart-wrap" aria-label={`Total received ${inr(receivedTotal)}`}>
+                {(() => {
+                  const entries = Object.entries(modes);
+                  const colors = ['#0d9488', '#4f46e5', '#10b981', '#6ee7b7'];
+                  const radius = 52;
+                  const circumference = 2 * Math.PI * radius;
+                  let cumulative = 0;
+
+                  return (
+                    <svg viewBox="0 0 140 140" className="donut-svg">
+                      <circle
+                        cx="70"
+                        cy="70"
+                        r={radius}
+                        fill="none"
+                        stroke="#e2e8f0"
+                        strokeWidth="18"
+                      />
+                      {receivedTotal > 0 && entries.map(([mode, amount], idx) => {
+                        const pct = amount / receivedTotal;
+                        const dash = pct * circumference;
+                        const offset = -cumulative * circumference;
+                        cumulative += pct;
+                        if (amount <= 0) return null;
+                        return (
+                          <circle
+                            key={mode}
+                            cx="70"
+                            cy="70"
+                            r={radius}
+                            fill="none"
+                            stroke={colors[idx % colors.length]}
+                            strokeWidth="18"
+                            strokeDasharray={`${dash} ${circumference - dash}`}
+                            strokeDashoffset={offset}
+                            transform="rotate(-90 70 70)"
+                          />
+                        );
+                      })}
+                    </svg>
+                  );
+                })()}
+                <div className="donut-center">
+                  <span className="donut-total tabular">{inr(receivedTotal)}</span>
+                </div>
+              </div>
+              <div className="donut-legend">
+                {Object.entries(modes).map(([mode, amount], idx) => {
+                  const colors = ['#0d9488', '#4f46e5', '#10b981', '#6ee7b7'];
+                  const pct = receivedTotal > 0 ? Math.round((amount / receivedTotal) * 100) : 0;
+                  return (
+                    <div className="donut-legend-item" key={mode}>
+                      <span className="donut-dot" style={{ backgroundColor: colors[idx % colors.length] }} />
+                      <div className="donut-legend-text">
+                        <span className="donut-mode-name">{mode}</span>
+                        <span className="donut-mode-val tabular">{inr(amount)} ({pct}%)</span>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        </article>
+          </article>
+        )}
       </section>
 
       {completeTarget && (
