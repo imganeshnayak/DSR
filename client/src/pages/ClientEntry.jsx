@@ -10,7 +10,7 @@ export default function ClientEntry({ nextRef, clientsList, onSave }) {
   const [name, setName] = useState('');
   const [type, setType] = useState(CLIENT_TYPES[0]);
   const [contact, setContact] = useState('');
-  const [dobOrIncorp, setDobOrIncorp] = useState('');
+  const [reference, setReference] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
@@ -49,7 +49,7 @@ export default function ClientEntry({ nextRef, clientsList, onSave }) {
       name: clean,
       type,
       contact: contact.trim(),
-      dobOrIncorp,
+      reference: reference.trim(),
       phone: cleanPhone,
       email: email.trim(),
       address: address.trim(),
@@ -91,9 +91,9 @@ export default function ClientEntry({ nextRef, clientsList, onSave }) {
             </header>
             <div className="grid2">
               <div className="field span2">
-                <label htmlFor="clientName">Client / Legal Name</label>
+                <label htmlFor="clientName">Client / Legal Name *</label>
                 <input
-                  id="clientName" type="text" value={name} placeholder="e.g. ABC Traders"
+                  id="clientName" type="text" required value={name} placeholder="e.g. ABC Traders"
                   onChange={(e) => setName(e.target.value)}
                 />
               </div>
@@ -104,10 +104,10 @@ export default function ClientEntry({ nextRef, clientsList, onSave }) {
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="clientDob">DOB / Date of Incorporation</label>
+                <label htmlFor="clientReference">Reference</label>
                 <input
-                  id="clientDob" type="date" value={dobOrIncorp} className="tabular"
-                  onChange={(e) => setDobOrIncorp(e.target.value)}
+                  id="clientReference" type="text" value={reference} placeholder="e.g. Referred by ..."
+                  onChange={(e) => setReference(e.target.value)}
                 />
               </div>
               <div className="field">
@@ -118,9 +118,9 @@ export default function ClientEntry({ nextRef, clientsList, onSave }) {
                 />
               </div>
               <div className="field">
-                <label htmlFor="clientPhone">Mobile Number (10 digits)</label>
+                <label htmlFor="clientPhone">Mobile Number (10 digits) *</label>
                 <input
-                  id="clientPhone" type="tel" inputMode="numeric" maxLength={10} pattern="[0-9]{10}"
+                  id="clientPhone" type="tel" required inputMode="numeric" maxLength={10} pattern="[0-9]{10}"
                   value={phone} placeholder="e.g. 9876543210" className="tabular"
                   onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                 />

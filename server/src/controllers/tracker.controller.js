@@ -114,6 +114,7 @@ export async function createClient(req, res) {
     phone,
     email: String(req.body.email || '').trim(),
     dobOrIncorp: String(req.body.dobOrIncorp || '').trim(),
+    reference: String(req.body.reference || '').trim(),
     address: String(req.body.address || '').trim(),
     pan,
     gstin,

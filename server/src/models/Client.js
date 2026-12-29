@@ -9,6 +9,7 @@ const clientSchema = new mongoose.Schema(
     phone: { type: String, default: '', trim: true },
     email: { type: String, default: '', trim: true },
     dobOrIncorp: { type: String, default: '', trim: true },
+    reference: { type: String, default: '', trim: true },
     address: { type: String, default: '', trim: true },
     pan: { type: String, default: '', trim: true, uppercase: true },
     gstin: { type: String, default: '', trim: true, uppercase: true },
