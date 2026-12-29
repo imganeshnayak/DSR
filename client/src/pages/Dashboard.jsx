@@ -36,14 +36,24 @@ export default function Dashboard({ user, work, fees, modes, completed, staffLis
   const [completeTarget, setCompleteTarget] = useState(null);
   const [delayTarget, setDelayTarget] = useState(null);
 
+  const baseWork = useMemo(() => {
+    if (isAdmin) return work;
+    const myKey = (user?.staffKey || '').toLowerCase();
+    const myName = (user?.name || '').toLowerCase();
+    return work.filter((w) =>
+      (myKey && (w.staffKey || '').toLowerCase() === myKey) ||
+      (myName && (w.staffLabel || '').toLowerCase().includes(myName)),
+    );
+  }, [work, isAdmin, user]);
+
   const clients = useMemo(
-    () => [...new Set([...clientsList.map((c) => c.name), ...work.map((w) => w.client)])].sort(),
-    [clientsList, work],
+    () => [...new Set([...clientsList.map((c) => c.name), ...baseWork.map((w) => w.client)])].sort(),
+    [clientsList, baseWork],
   );
 
   const q = searchQuery.trim().toLowerCase();
-  const visibleWork = work.filter((w) =>
-    (staff === 'all' || w.staffKey === staff) &&
+  const visibleWork = baseWork.filter((w) =>
+    (!isAdmin || staff === 'all' || w.staffKey === staff) &&
     (client === 'all' || w.client === client) &&
     (jobType === 'all' || w.jobType === jobType) &&
     (due === 'all' || w.group === due) &&
@@ -64,7 +74,7 @@ export default function Dashboard({ user, work, fees, modes, completed, staffLis
     return [...map.entries()].map(([clientName, items]) => ({ clientName, items }));
   }, [visibleWork]);
 
-  const urgentCount = work.filter((w) => w.urgent).length;
+  const urgentCount = baseWork.filter((w) => w.urgent).length;
   const pendingFees = fees.reduce((s, f) => s + (f.billed - f.received), 0);
   const receivedTotal = Object.values(modes).reduce((a, b) => a + b, 0);
 
@@ -84,7 +94,7 @@ export default function Dashboard({ user, work, fees, modes, completed, staffLis
       <section className="kpis" aria-label="Key office metrics">
         <KpiCard
           label="Pending Work" icon="pending_actions" iconClass="ic-primary" accentClass="kpi-indigo"
-          value={work.length}
+          value={baseWork.length}
           sub={`${urgentCount} Overdue / Due This Week`} subClass="kpi-pill-blue"
         />
         <KpiCard
@@ -240,40 +250,48 @@ export default function Dashboard({ user, work, fees, modes, completed, staffLis
       </section>
 
       <section className="summaries" aria-label="Staff and fee mode summaries">
-        <article className="summary-card">
-          <div className="summary-head">
-            <div>
-              <h2>Staff-wise Pending Work</h2>
-              <p>Current active workload per team member</p>
-            </div>
-          </div>
-          {work.length === 0 ? (
-            <div className="summary-empty-state">
-              <span className="summary-empty-icon" aria-hidden="true">
-                <span className="material-symbols-outlined">group</span>
-              </span>
-              <p>No active pending work</p>
-            </div>
-          ) : (
-            <>
-              <div className="summary-rows">
-                {staffSummary.map((s) => (
-                  <div className="summary-row" key={s.key}>
-                    <div>
-                      <p className="name">{s.label}</p>
-                      {s.warn && <p className="warn">{s.warn}</p>}
-                    </div>
-                    <span className="count tabular">{s.count} job{s.count === 1 ? '' : 's'}</span>
-                  </div>
-                ))}
+        {isAdmin && (
+          <article className="summary-card">
+            <div className="summary-head">
+              <div>
+                <h2>Staff-wise Pending Work</h2>
+                <p>Current active workload per team member</p>
               </div>
-              <footer className="summary-foot">
-                <span className="muted">Total Pending Across Staff</span>
-                <span className="total tabular">{work.length} jobs</span>
-              </footer>
-            </>
-          )}
-        </article>
+            </div>
+            {work.length === 0 ? (
+              <div className="summary-empty-state">
+                <span className="summary-empty-icon" aria-hidden="true">
+                  <span className="material-symbols-outlined">group</span>
+                </span>
+                <p>No active pending work</p>
+              </div>
+            ) : (
+              <>
+                <div className="summary-rows">
+                  {staffSummary.map((s) => (
+                    <div
+                      className="summary-row"
+                      key={s.key}
+                      onClick={() => setStaff((prev) => (prev === s.key ? 'all' : s.key))}
+                      style={{ cursor: 'pointer', background: staff === s.key ? '#f1f5f9' : undefined, borderRadius: 8, padding: '8px 10px' }}
+                      title="Click to filter Pending Work List by this staff member"
+                    >
+                      <div>
+                        <p className="name">{s.label}</p>
+                        {s.warn && <p className="warn">{s.warn}</p>}
+                      </div>
+                      <span className="count tabular">{s.count} job{s.count === 1 ? '' : 's'}</span>
+                    </div>
+                  ))}
+                </div>
+                <footer className="summary-foot">
+                  <span className="muted">Total Pending Across Staff</span>
+                  <span className="total tabular">{work.length} jobs</span>
+                </footer>
+              </>
+            )}
+          </article>
+        )}
 
         {isAdmin && (
           <article className="summary-card">
