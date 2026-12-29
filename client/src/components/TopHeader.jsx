@@ -11,6 +11,7 @@ const PAGE_TITLES = {
 
 export default function TopHeader({ user, searchQuery, onSearchChange }) {
   const { pathname } = useLocation();
+  if (pathname !== '/') return null;
   const title = PAGE_TITLES[pathname] || 'Dashboard';
   const roleLabel = user?.role === 'staff' ? 'Staff View' : 'Admin View';
   const userLabel = user?.name ? `${user.name} • ${roleLabel}` : roleLabel;
