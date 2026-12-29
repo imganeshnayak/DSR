@@ -809,3 +809,72 @@ td .sub { font-size: 12px; font-weight: 700; color: var(--on-surface-variant); d
     min-width: 180px;
   }
 }
+
+/* === Job Column Line Clamp, Tooltip & Repeat Pill === */
+.job-col {
+  max-width: 260px;
+}
+.job-cell-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  outline: none;
+}
+.job-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+}
+.job-tooltip {
+  visibility: hidden;
+  opacity: 0;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 40;
+  width: 280px;
+  max-width: 90vw;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.22);
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.job-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 20px;
+  border-width: 6px;
+  border-style: solid;
+  border-color: #0f172a transparent transparent transparent;
+}
+.job-cell-wrap:hover .job-tooltip,
+.job-cell-wrap:focus-visible .job-tooltip {
+  visibility: visible;
+  opacity: 1;
+}
+.repeat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+}
+.repeat-pill .material-symbols-outlined {
+  font-size: 13px;
+}

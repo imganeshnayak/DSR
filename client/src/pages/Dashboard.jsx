@@ -175,9 +175,19 @@ export default function Dashboard({ user, work, fees, modes, completed, staffLis
                           {items.length > 1 && <span className="sub">{items.length} pending jobs</span>}
                         </td>
                       )}
-                      <td>
-                        <span className="job">{w.job}</span>
-                        {w.repeat?.frequency && <span className="sub">Repeat {w.repeat.frequency}</span>}
+                      <td className="job-col">
+                        <div className="job-cell-wrap" tabIndex={0}>
+                          <span className="job job-clamp">{w.job}</span>
+                          {w.job && w.job.length > 60 && (
+                            <span className="job-tooltip" role="tooltip">{w.job}</span>
+                          )}
+                        </div>
+                        {w.repeat?.frequency && (
+                          <span className="repeat-pill">
+                            <span className="material-symbols-outlined" aria-hidden="true">sync</span>
+                            {w.repeat.frequency}
+                          </span>
+                        )}
                         {Array.isArray(w.checklist) && w.checklist.length > 0 ? (
                           <div className="work-checklist">
                             {w.checklist.map((step, sIdx) => {
