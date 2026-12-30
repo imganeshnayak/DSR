@@ -15,10 +15,7 @@ export default function Sidebar({ user, onExport, onLogout }) {
             <div className="logo" aria-hidden="true">
               <span className="material-symbols-outlined">account_balance</span>
             </div>
-            <div>
-              <span className="badge-view">{user?.name ? `${user.name} • ${roleLabel}` : roleLabel}</span>
-              <p>{new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</p>
-            </div>
+            <span className="brand-title">WORKFLOW CA</span>
           </div>
           <button
             type="button"
@@ -53,10 +50,12 @@ export default function Sidebar({ user, onExport, onLogout }) {
               <span className="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>
               Fees Pending
             </NavLink>
-            <NavLink to="/staff" onClick={close} className={({ isActive }) => (isActive ? 'active' : undefined)}>
-              <span className="material-symbols-outlined" aria-hidden="true">group</span>
-              Staff
-            </NavLink>
+            {user?.role !== 'staff' && (
+              <NavLink to="/staff" onClick={close} className={({ isActive }) => (isActive ? 'active' : undefined)}>
+                <span className="material-symbols-outlined" aria-hidden="true">group</span>
+                Staff
+              </NavLink>
+            )}
           </nav>
 
           <div className="side-actions">
@@ -68,6 +67,12 @@ export default function Sidebar({ user, onExport, onLogout }) {
               <span className="material-symbols-outlined" aria-hidden="true">logout</span>
               Logout
             </button>
+          </div>
+          <div className="sidebar-user-footer">
+            <span className="sidebar-user-avatar" aria-hidden="true">
+              <span className="material-symbols-outlined">person</span>
+            </span>
+            <span className="sidebar-user-name">{user?.name ? `${user.name} • ${roleLabel}` : roleLabel}</span>
           </div>
         </div>
       </aside>

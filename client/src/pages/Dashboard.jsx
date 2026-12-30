@@ -1,16 +1,19 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CompleteModal, DelayReasonModal } from '../components/Modals.jsx';
 import { JOB_TYPE_FILTERS } from '../constants/options.js';
 import { inr } from '../utils/format.js';
 
-function KpiCard({ label, icon, iconClass, value, sub, subClass = '', valueClass = '' }) {
+function KpiCard({ label, icon, iconClass, accentClass = '', value, sub, subClass = '', valueClass = '' }) {
   return (
-    <article className="kpi">
+    <article className={`kpi ${accentClass}`}>
       <div className="kpi-head">
-        <h2>{label}</h2>
-        <span className={`material-symbols-outlined ${iconClass}`} aria-hidden="true">{icon}</span>
+        <span className={`kpi-icon-badge ${iconClass}`} aria-hidden="true">
+          <span className="material-symbols-outlined">{icon}</span>
+        </span>
       </div>
       <div>
+        <h2>{label}</h2>
         <p className={`value tabular ${valueClass}`}>{value}</p>
         <p className={`sub ${subClass}`}>{sub}</p>
       </div>
@@ -23,7 +26,8 @@ function statusPill(w) {
   return w.urgent ? 'pill-error' : 'pill-status';
 }
 
-export default function Dashboard({ work, fees, modes, completed, staffList, clientsList, onCompleteWork, onToggleChecklist, onUpdateDelayReason }) {
+export default function Dashboard({ user, work, fees, modes, completed, staffList, clientsList, searchQuery = '', onCompleteWork, onToggleChecklist, onUpdateDelayReason }) {
+  const isAdmin = user?.role !== 'staff';
   const [staff, setStaff] = useState('all');
   const [client, setClient] = useState('all');
   const [jobType, setJobType] = useState('all');
@@ -37,12 +41,17 @@ export default function Dashboard({ work, fees, modes, completed, staffList, cli
     [clientsList, work],
   );
 
+  const q = searchQuery.trim().toLowerCase();
   const visibleWork = work.filter((w) =>
     (staff === 'all' || w.staffKey === staff) &&
     (client === 'all' || w.client === client) &&
     (jobType === 'all' || w.jobType === jobType) &&
     (due === 'all' || w.group === due) &&
-    (!urgentOnly || w.urgent),
+    (!urgentOnly || w.urgent) &&
+    (!q ||
+      (w.client || '').toLowerCase().includes(q) ||
+      (w.job || '').toLowerCase().includes(q) ||
+      (w.ref || '').toLowerCase().includes(q)),
   );
 
   const groupedWork = useMemo(() => {
@@ -74,29 +83,55 @@ export default function Dashboard({ work, fees, modes, completed, staffList, cli
     <main className="page">
       <section className="kpis" aria-label="Key office metrics">
         <KpiCard
-          label="PENDING WORK" icon="pending_actions" iconClass="ic-primary"
+          label="Pending Work" icon="pending_actions" iconClass="ic-primary" accentClass="kpi-indigo"
           value={work.length}
-          sub={`${urgentCount} Overdue / Due This Week`} subClass={urgentCount ? 'red' : ''}
+          sub={`${urgentCount} Overdue / Due This Week`} subClass="kpi-pill-blue"
         />
         <KpiCard
-          label="COMPLETED THIS MONTH" icon="task_alt" iconClass="ic-success"
+          label="Completed This Month" icon="task_alt" iconClass="ic-success" accentClass="kpi-green"
           value={completed} sub="December 2026 filings & audits"
         />
-        <KpiCard
-          label="FEES PENDING (₹)" icon="account_balance_wallet" iconClass="ic-warning"
-          value={inr(pendingFees)} sub={`Across ${fees.length} client bills`}
-        />
-        <KpiCard
-          label="FEES RECEIVED (DEC)" icon="payments" iconClass="ic-success"
-          value={inr(receivedTotal)} sub="Cash • Bank • UPI • Transfer" valueClass="green"
-        />
+        {isAdmin && (
+          <>
+            <KpiCard
+              label="Fees Pending (₹)" icon="account_balance_wallet" iconClass="ic-warning" accentClass="kpi-amber"
+              value={inr(pendingFees)} sub={`Across ${fees.length} client bills`}
+            />
+            <KpiCard
+              label="Fees Received (Dec)" icon="payments" iconClass="ic-teal" accentClass="kpi-teal"
+              value={inr(receivedTotal)} sub="Cash • Bank • UPI • Transfer"
+            />
+          </>
+        )}
       </section>
 
-      <section>
+      <section className="work-section-card">
         <div className="section-head">
           <div>
             <h2>Pending Work List</h2>
             <p>Overdue and due-this-week jobs are highlighted in red. Click Mark Complete to update status and check pending fees.</p>
+          </div>
+        </div>
+
+        <div className="filters-toolbar">
+          <div className="filters-inline">
+            <select id="filterStaff" aria-label="Assigned Staff" value={staff} onChange={(e) => setStaff(e.target.value)}>
+              <option value="all">All Staff</option>
+              {staffList.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+            </select>
+            <select id="filterClient" aria-label="Client" value={client} onChange={(e) => setClient(e.target.value)}>
+              <option value="all">All Clients</option>
+              {clients.map((c) => <option key={c}>{c}</option>)}
+            </select>
+            <select id="filterJobType" aria-label="Job Type" value={jobType} onChange={(e) => setJobType(e.target.value)}>
+              <option value="all">All Job Types</option>
+              {JOB_TYPE_FILTERS.map((j) => <option key={j.value} value={j.value}>{j.label}</option>)}
+            </select>
+            <select id="filterDue" aria-label="Due Date" value={due} onChange={(e) => setDue(e.target.value)}>
+              <option value="all">All Due Dates</option>
+              <option value="urgent">Overdue &amp; This Week</option>
+              <option value="jan">January 2027</option>
+            </select>
           </div>
           <label className="urgent-toggle">
             <input type="checkbox" checked={urgentOnly} onChange={(e) => setUrgentOnly(e.target.checked)} />
@@ -104,51 +139,32 @@ export default function Dashboard({ work, fees, modes, completed, staffList, cli
           </label>
         </div>
 
-        <div className="filters-card">
-          <div className="filters" style={{ marginTop: 0 }}>
-            <div className="field">
-              <label htmlFor="filterStaff">Assigned Staff</label>
-              <select id="filterStaff" value={staff} onChange={(e) => setStaff(e.target.value)}>
-                <option value="all">All Staff</option>
-                {staffList.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="filterClient">Client</label>
-              <select id="filterClient" value={client} onChange={(e) => setClient(e.target.value)}>
-                <option value="all">All Clients</option>
-                {clients.map((c) => <option key={c}>{c}</option>)}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="filterJobType">Job Type</label>
-              <select id="filterJobType" value={jobType} onChange={(e) => setJobType(e.target.value)}>
-                <option value="all">All Job Types</option>
-                {JOB_TYPE_FILTERS.map((j) => <option key={j.value} value={j.value}>{j.label}</option>)}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="filterDue">Due Date</label>
-              <select id="filterDue" value={due} onChange={(e) => setDue(e.target.value)}>
-                <option value="all">All Due Dates</option>
-                <option value="urgent">Overdue &amp; This Week</option>
-                <option value="jan">January 2027</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="table-card">
-            <table>
-              <thead>
+        <div className="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Ref No</th><th>Client</th><th>Job</th><th>Due</th><th>Assigned</th><th>Status</th>
+                <th className="right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleWork.length === 0 && (
                 <tr>
-                  <th>Ref No</th><th>Client</th><th>Job</th><th>Due</th><th>Assigned</th><th>Status</th>
-                  <th className="right">Action</th>
+                  <td colSpan="7" className="empty-state-cell">
+                    <div className="empty-state-box">
+                      <span className="empty-state-icon" aria-hidden="true">
+                        <span className="material-symbols-outlined">assignment_turned_in</span>
+                      </span>
+                      <h3>No pending work matches these filters.</h3>
+                      <p>All caught up! Check filters or create a new work entry to get started.</p>
+                      <Link to="/new-work" className="btn btn-secondary empty-state-cta">
+                        <span className="material-symbols-outlined" aria-hidden="true">add</span>
+                        New Work Entry
+                      </Link>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {visibleWork.length === 0 && (
-                  <tr><td colSpan="7" className="empty-cell">No pending work matches these filters.</td></tr>
-                )}
+              )}
                 {groupedWork.map(({ clientName, items }) =>
                   items.map((w, idx) => (
                     <tr key={w._id || `${w.ref}-${w.job}-${idx}`} className={w.urgent ? 'urgent' : undefined}>
@@ -159,9 +175,19 @@ export default function Dashboard({ work, fees, modes, completed, staffList, cli
                           {items.length > 1 && <span className="sub">{items.length} pending jobs</span>}
                         </td>
                       )}
-                      <td>
-                        <span className="job">{w.job}</span>
-                        {w.repeat?.frequency && <span className="sub">Repeat {w.repeat.frequency}</span>}
+                      <td className="job-col">
+                        <div className="job-cell-wrap" tabIndex={0}>
+                          <span className="job job-clamp">{w.job}</span>
+                          {w.job && w.job.length > 60 && (
+                            <span className="job-tooltip" role="tooltip">{w.job}</span>
+                          )}
+                        </div>
+                        {w.repeat?.frequency && (
+                          <span className="repeat-pill">
+                            <span className="material-symbols-outlined" aria-hidden="true">sync</span>
+                            {w.repeat.frequency}
+                          </span>
+                        )}
                         {Array.isArray(w.checklist) && w.checklist.length > 0 ? (
                           <div className="work-checklist">
                             {w.checklist.map((step, sIdx) => {
@@ -180,7 +206,7 @@ export default function Dashboard({ work, fees, modes, completed, staffList, cli
                             })}
                           </div>
                         ) : (
-                          w.sub && <span className="sub">{w.sub}</span>
+                          w.sub && !(w.repeat?.frequency && w.sub.startsWith('Repeat ')) && <span className="sub">{w.sub}</span>
                         )}
                       </td>
                       <td>
@@ -211,56 +237,125 @@ export default function Dashboard({ work, fees, modes, completed, staffList, cli
               </tbody>
             </table>
           </div>
-        </div>
       </section>
 
       <section className="summaries" aria-label="Staff and fee mode summaries">
-        <article className="summary-card">
-          <div className="summary-head">
-            <div>
-              <h2>Staff-wise Pending Work</h2>
-              <p>Current active workload per team member</p>
+        {isAdmin && (
+          <article className="summary-card">
+            <div className="summary-head">
+              <div>
+                <h2>Staff-wise Pending Work</h2>
+                <p>Current active workload per team member</p>
+              </div>
             </div>
-            <span className="material-symbols-outlined ic-primary" aria-hidden="true">group</span>
-          </div>
-          <div className="summary-rows">
-            {staffSummary.map((s) => (
-              <div className="summary-row" key={s.key}>
-                <div>
-                  <p className="name">{s.label}</p>
-                  {s.warn && <p className="warn">{s.warn}</p>}
+            {work.length === 0 ? (
+              <div className="summary-empty-state">
+                <span className="summary-empty-icon" aria-hidden="true">
+                  <span className="material-symbols-outlined">group</span>
+                </span>
+                <p>No active pending work</p>
+              </div>
+            ) : (
+              <>
+                <div className="summary-rows">
+                  {staffSummary.map((s) => (
+                    <div
+                      className="summary-row"
+                      key={s.key}
+                      onClick={() => setStaff((prev) => (prev === s.key ? 'all' : s.key))}
+                      style={{ cursor: 'pointer', background: staff === s.key ? '#f1f5f9' : undefined, borderRadius: 8, padding: '8px 10px' }}
+                      title="Click to filter Pending Work List by this staff member"
+                    >
+                      <div>
+                        <p className="name">{s.label}</p>
+                        {s.warn && <p className="warn">{s.warn}</p>}
+                      </div>
+                      <span className="count tabular">{s.count} job{s.count === 1 ? '' : 's'}</span>
+                    </div>
+                  ))}
                 </div>
-                <span className="count tabular">{s.count} job{s.count === 1 ? '' : 's'}</span>
-              </div>
-            ))}
-          </div>
-          <footer className="summary-foot">
-            <span className="muted">Total Pending Across Staff</span>
-            <span className="total tabular">{work.length} jobs</span>
-          </footer>
-        </article>
+                <footer className="summary-foot">
+                  <span className="muted">Total Pending Across Staff</span>
+                  <span className="total tabular">{work.length} jobs</span>
+                </footer>
+              </>
+            )}
+          </article>
+        )}
 
-        <article className="summary-card">
-          <div className="summary-head">
-            <div>
-              <h2>Fees Received This Month by Mode</h2>
-              <p>December 2026 collections</p>
-            </div>
-            <span className="material-symbols-outlined ic-success" aria-hidden="true">receipt_long</span>
-          </div>
-          <div className="summary-rows">
-            {Object.entries(modes).map(([mode, amount]) => (
-              <div className="summary-row" key={mode}>
-                <span style={{ fontSize: 16 }}>{mode}</span>
-                <span className="amount tabular">{inr(amount)}</span>
+        {isAdmin && (
+          <article className="summary-card">
+            <div className="summary-head">
+              <div>
+                <h2>Fees Received This Month by Mode</h2>
+                <p>December 2026 collections • Total {inr(receivedTotal)}</p>
               </div>
-            ))}
-          </div>
-          <footer className="summary-foot">
-            <span style={{ fontWeight: 700 }}>Total Received (Dec 2026)</span>
-            <span className="total green tabular">{inr(receivedTotal)}</span>
-          </footer>
-        </article>
+            </div>
+            <div className="donut-layout">
+              <div className="donut-chart-wrap" aria-label={`Total received ${inr(receivedTotal)}`}>
+                {(() => {
+                  const entries = Object.entries(modes);
+                  const colors = ['#0d9488', '#4f46e5', '#10b981', '#6ee7b7'];
+                  const radius = 52;
+                  const circumference = 2 * Math.PI * radius;
+                  let cumulative = 0;
+
+                  return (
+                    <svg viewBox="0 0 140 140" className="donut-svg">
+                      <circle
+                        cx="70"
+                        cy="70"
+                        r={radius}
+                        fill="none"
+                        stroke="#e2e8f0"
+                        strokeWidth="18"
+                      />
+                      {receivedTotal > 0 && entries.map(([mode, amount], idx) => {
+                        const pct = amount / receivedTotal;
+                        const dash = pct * circumference;
+                        const offset = -cumulative * circumference;
+                        cumulative += pct;
+                        if (amount <= 0) return null;
+                        return (
+                          <circle
+                            key={mode}
+                            cx="70"
+                            cy="70"
+                            r={radius}
+                            fill="none"
+                            stroke={colors[idx % colors.length]}
+                            strokeWidth="18"
+                            strokeDasharray={`${dash} ${circumference - dash}`}
+                            strokeDashoffset={offset}
+                            transform="rotate(-90 70 70)"
+                          />
+                        );
+                      })}
+                    </svg>
+                  );
+                })()}
+                <div className="donut-center">
+                  <span className="donut-total tabular">{inr(receivedTotal)}</span>
+                </div>
+              </div>
+              <div className="donut-legend">
+                {Object.entries(modes).map(([mode, amount], idx) => {
+                  const colors = ['#0d9488', '#4f46e5', '#10b981', '#6ee7b7'];
+                  const pct = receivedTotal > 0 ? Math.round((amount / receivedTotal) * 100) : 0;
+                  return (
+                    <div className="donut-legend-item" key={mode}>
+                      <span className="donut-dot" style={{ backgroundColor: colors[idx % colors.length] }} />
+                      <div className="donut-legend-text">
+                        <span className="donut-mode-name">{mode}</span>
+                        <span className="donut-mode-val tabular">{inr(amount)} ({pct}%)</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </article>
+        )}
       </section>
 
       {completeTarget && (

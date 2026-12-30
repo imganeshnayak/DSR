@@ -14,7 +14,14 @@ const DAY_OPTIONS = [
   { value: 'last', label: 'Last day of month' },
 ];
 
-export default function NewWorkEntry({ staffList, clientsList, onSave }) {
+export default function NewWorkEntry({ user, staffList, clientsList, onSave }) {
+  const assignableStaff = useMemo(() => {
+    if (user?.role === 'staff' || !user?.name) return staffList;
+    const adminLabel = `${user.name} (Admin)`;
+    const exists = staffList.some((s) => s.label.toLowerCase().includes(user.name.toLowerCase()));
+    return exists ? staffList : [{ key: 'admin-self', label: adminLabel }, ...staffList];
+  }, [staffList, user]);
+
   const [client, setClient] = useState('');
   const [clientQuery, setClientQuery] = useState('');
   const [clientOpen, setClientOpen] = useState(false);
@@ -22,7 +29,7 @@ export default function NewWorkEntry({ staffList, clientsList, onSave }) {
   const [jobType, setJobType] = useState(NEW_WORK_JOB_TYPES[0]);
   const [status, setStatus] = useState('Pending');
   const [description, setDescription] = useState('');
-  const [staffLabel, setStaffLabel] = useState(staffList[0]?.label || '');
+  const [staffLabel, setStaffLabel] = useState(assignableStaff[0]?.label || '');
   const [dueDate, setDueDate] = useState('');
   const [fee, setFee] = useState('');
   const [repeatEnabled, setRepeatEnabled] = useState(true);
@@ -35,8 +42,8 @@ export default function NewWorkEntry({ staffList, clientsList, onSave }) {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!staffLabel && staffList[0]?.label) setStaffLabel(staffList[0].label);
-  }, [staffList, staffLabel]);
+    if (!staffLabel && assignableStaff[0]?.label) setStaffLabel(assignableStaff[0].label);
+  }, [assignableStaff, staffLabel]);
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -195,7 +202,7 @@ export default function NewWorkEntry({ staffList, clientsList, onSave }) {
               <div className="field">
                 <label htmlFor="workStaff">Assigned Staff</label>
                 <select id="workStaff" value={staffLabel} onChange={(e) => setStaffLabel(e.target.value)}>
-                  {staffList.map((s) => <option key={s.key} value={s.label}>{s.label}</option>)}
+                  {assignableStaff.map((s) => <option key={s.key} value={s.label}>{s.label}</option>)}
                 </select>
               </div>
               <div className="field">

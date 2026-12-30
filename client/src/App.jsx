@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { Agentation } from 'agentation';
 import Sidebar from './components/Sidebar.jsx';
+import TopHeader from './components/TopHeader.jsx';
 import LoadingScreen from './components/LoadingScreen.jsx';
 import { Toast } from './components/Modals.jsx';
 import ClientEntry from './pages/ClientEntry.jsx';
@@ -36,6 +37,7 @@ export default function App() {
   const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('token')));
   const [busyCount, setBusyCount] = useState(0);
   const [toast, setToast] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const toastTimer = useRef(null);
   const navigate = useNavigate();
 
@@ -279,6 +281,7 @@ export default function App() {
       <div className="layout">
         <Sidebar user={user} onExport={handleExport} onLogout={handleLogout} />
         <div className="content">
+          <TopHeader user={user} searchQuery={searchQuery} onSearchChange={setSearchQuery} />
           {loading ? (
             <LoadingScreen
               title="Loading dashboard data..."
@@ -290,16 +293,21 @@ export default function App() {
                 path="/"
                 element={(
                   <Dashboard
+                    user={user}
                     work={work} fees={fees} modes={modes} completed={completed} staffList={staffList} clientsList={clientsList}
+                    searchQuery={searchQuery}
                     onCompleteWork={handleComplete} onToggleChecklist={handleToggleChecklist} onUpdateDelayReason={handleDelayReason}
                   />
                 )}
               />
               <Route path="/clients" element={<ClientMaster clientsList={clientsList} work={work} fees={fees} />} />
               <Route path="/client-entry" element={<ClientEntry nextRef={nextRefLabel} clientsList={clientsList} onSave={handleAddClient} />} />
-              <Route path="/new-work" element={<NewWorkEntry staffList={staffList} clientsList={clientsList} onSave={handleAddWork} />} />
+              <Route path="/new-work" element={<NewWorkEntry user={user} staffList={staffList} clientsList={clientsList} onSave={handleAddWork} />} />
               <Route path="/fees" element={<FeesPending fees={fees} work={work} onRecordReceipt={handleReceipt} />} />
-              <Route path="/staff" element={<StaffMaster user={user} staffList={staffList} work={work} onAddStaff={handleAddStaff} />} />
+              <Route
+                path="/staff"
+                element={user?.role === 'staff' ? <Navigate to="/" replace /> : <StaffMaster user={user} staffList={staffList} work={work} onAddStaff={handleAddStaff} />}
+              />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           )}
