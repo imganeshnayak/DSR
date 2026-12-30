@@ -129,35 +129,46 @@ export function DelayReasonModal({ work, onClose, onSave }) {
 
 export function ReceiptModal({ fee, onClose, onSave }) {
   const balance = fee.billed - fee.received;
-  const [date, setDate] = useState('2026-12-21');
-  const [amount, setAmount] = useState(balance);
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [taxationAmount, setTaxationAmount] = useState(balance);
+  const [feesAmount, setFeesAmount] = useState(0);
   const [mode, setMode] = useState(PAYMENT_MODES[0].value);
   const [utr, setUtr] = useState('');
   const [error, setError] = useState('');
 
-  const amt = Number(amount) || 0;
-  const remaining = Math.max(0, balance - amt);
+  const taxAmt = Number(taxationAmount) || 0;
+  const feeAmt = Number(feesAmount) || 0;
+  const totalAmt = taxAmt + feeAmt;
+  const remaining = Math.max(0, balance - totalAmt);
 
   const save = () => {
-    if (!amt || amt <= 0) return setError('Please enter an amount received.');
-    if (amt > balance) return setError(`Amount exceeds balance of ${inr(balance)}.`);
-    onSave(fee._id || fee.ref, amt, mode, date, utr);
+    if (!totalAmt || totalAmt <= 0) return setError('Please enter a taxation or fees amount.');
+    if (taxAmt < 0 || feeAmt < 0) return setError('Amounts cannot be negative.');
+    if (totalAmt > balance) return setError(`Total amount exceeds balance of ${inr(balance)}.`);
+    onSave(fee._id || fee.ref, totalAmt, mode, date, utr, { taxationAmount: taxAmt, feesAmount: feeAmt });
     onClose();
   };
 
   return (
-    <Shell title="Record Fee Receipt" sub={`${fee.ref} â€¢ ${fee.client}`} size="sm" onClose={onClose}>
+    <Shell title="Record Fee Receipt" sub={`${fee.ref} • ${fee.client}`} size="sm" onClose={onClose}>
       <div className="field">
         <label className="lg" htmlFor="receiptDate">Receipt Date</label>
         <input id="receiptDate" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </div>
       <div className="field">
-        <label className="lg" htmlFor="receiptAmount">Amount Received (â‚¹)</label>
+        <label className="lg" htmlFor="receiptTaxationAmount">Taxation Amount (₹)</label>
         <input
-          id="receiptAmount" type="number" min="1" value={amount}
-          onChange={(e) => setAmount(e.target.value)} className="tabular"
+          id="receiptTaxationAmount" type="number" min="0" value={taxationAmount}
+          onChange={(e) => setTaxationAmount(e.target.value)} className="tabular"
         />
-        <p className="preview tabular">Remaining balance after this receipt: {inr(remaining)}</p>
+      </div>
+      <div className="field">
+        <label className="lg" htmlFor="receiptFeesAmount">Fees Amount (₹)</label>
+        <input
+          id="receiptFeesAmount" type="number" min="0" value={feesAmount}
+          onChange={(e) => setFeesAmount(e.target.value)} className="tabular"
+        />
+        <p className="preview tabular">Total received: {inr(totalAmt)} • Remaining balance: {inr(remaining)}</p>
       </div>
       <div className="field">
         <label className="lg" htmlFor="receiptMode">Payment Mode</label>

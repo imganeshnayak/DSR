@@ -196,9 +196,9 @@ export default function App() {
     }
   });
 
-  const handleReceipt = async (ref, amount, modeValue) => withBusy(async () => {
+  const handleReceipt = async (ref, amount, modeValue, date, utr, split) => withBusy(async () => {
     try {
-      const res = await recordReceiptApi(ref, amount, modeValue);
+      const res = await recordReceiptApi(ref, amount, modeValue, date, utr, split);
       if (Array.isArray(res?.fees)) setFees(res.fees);
       if (res?.modes) setModes(res.modes);
       showToast('Fee receipt recorded and balance updated.');

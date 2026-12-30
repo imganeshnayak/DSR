@@ -439,18 +439,28 @@ export async function completeWork(req, res) {
 
 export async function recordReceipt(req, res) {
   const idOrRef = decodeURIComponent(req.params.ref);
-  const amount = Number(req.body.amount);
+  const taxationAmount = Math.max(0, Number(req.body.taxationAmount) || 0);
+  const feesAmount = Math.max(0, Number(req.body.feesAmount) || 0);
+  const hasSplit = req.body.taxationAmount !== undefined || req.body.feesAmount !== undefined;
+  const amount = hasSplit ? taxationAmount + feesAmount : Number(req.body.amount);
   const modeValue = req.body.mode;
+  const date = String(req.body.date || '').trim();
+  const utr = String(req.body.utr || '').trim();
   const totalKey = PAYMENT_MODE_KEYS[modeValue] || modeValue;
 
   if (!amount || amount <= 0) {
     return res.status(400).json({ error: 'Valid positive amount is required.' });
   }
 
+  const receiptEntry = { date, taxationAmount, feesAmount, amount, mode: modeValue || '', utr };
+
   if (!isDBConnected()) {
     const fee = memoryStore.fees.find((f) => f._id === idOrRef || f.ref === idOrRef);
     if (!fee) return res.status(404).json({ error: 'Fee record not found.' });
     fee.received += amount;
+    fee.taxationAmount = (fee.taxationAmount || 0) + taxationAmount;
+    fee.feesAmount = (fee.feesAmount || 0) + feesAmount;
+    fee.receipts = [...(fee.receipts || []), receiptEntry];
     memoryStore.fees = memoryStore.fees.filter((f) => f.billed !== f.received);
     memoryStore.modes[totalKey] = (memoryStore.modes[totalKey] || 0) + amount;
     return res.json({ fees: memoryStore.fees, modes: memoryStore.modes });
@@ -458,7 +468,10 @@ export async function recordReceipt(req, res) {
 
   const fee = await Fee.findOneAndUpdate(
     idFilter(idOrRef),
-    { $inc: { received: amount } },
+    {
+      $inc: { received: amount, taxationAmount, feesAmount },
+      $push: { receipts: receiptEntry },
+    },
     { new: true },
   );
   if (!fee) return res.status(404).json({ error: 'Fee record not found.' });

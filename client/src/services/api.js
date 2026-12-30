@@ -24,7 +24,14 @@ export const updateDelayReasonApi = (ref, delayReason) =>
   api.patch(`/work/${encodeURIComponent(ref)}/delay-reason`, { delayReason }).then((r) => r.data);
 export const completeWorkApi = (ref, delayReason) =>
   api.patch(`/work/${encodeURIComponent(ref)}/complete`, delayReason !== undefined ? { delayReason } : {}).then((r) => r.data);
-export const recordReceiptApi = (ref, amount, mode) =>
-  api.post(`/fees/${encodeURIComponent(ref)}/receipt`, { amount, mode }).then((r) => r.data);
+export const recordReceiptApi = (ref, amount, mode, date, utr, split = {}) =>
+  api.post(`/fees/${encodeURIComponent(ref)}/receipt`, {
+    amount,
+    mode,
+    date,
+    utr,
+    taxationAmount: split.taxationAmount,
+    feesAmount: split.feesAmount,
+  }).then((r) => r.data);
 
 export default api;
