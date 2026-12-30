@@ -15,7 +15,7 @@ export default function Sidebar({ user, onExport, onLogout }) {
             <div className="logo" aria-hidden="true">
               <span className="material-symbols-outlined">account_balance</span>
             </div>
-            <span className="brand-title">WORKFLOW CA</span>
+            <span className="brand-title">AL Shetty Advisories</span>
           </div>
           <button
             type="button"
