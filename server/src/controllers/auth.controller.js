@@ -81,24 +81,19 @@ export async function forgotPassword(req, res) {
     ? await User.findOne({ email })
     : memoryStore.users.find((u) => u.email === email);
 
-  let emailed = false;
   if (user) {
     user.resetTokenHash = resetTokenHash;
     user.resetTokenExpires = resetTokenExpires;
     if (isDBConnected()) {
       await user.save();
     }
-    try {
-      emailed = await sendPasswordResetEmail({ to: email, name: user.name, resetUrl });
-    } catch (err) {
+    sendPasswordResetEmail({ to: email, name: user.name, resetUrl }).catch((err) => {
       console.error('[Password Reset] Email send failed:', err.message);
-    }
+    });
   }
 
   res.json({
-    message: emailed
-      ? 'If an account exists for this email, a password reset link has been sent to your inbox.'
-      : 'If an account exists for this email, a password reset link will be sent shortly.',
+    message: 'If an account exists for this email, a password reset link will be sent to your inbox shortly.',
   });
 }
 
