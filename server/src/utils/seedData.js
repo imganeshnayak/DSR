@@ -13,6 +13,7 @@ export const memoryStore = {
   staff: [],
   clients: [],
   work: [],
+  completedWork: [],
   fees: [],
   schedules: [],
   completed: 0,

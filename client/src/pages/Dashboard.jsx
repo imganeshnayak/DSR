@@ -97,8 +97,8 @@ export default function Dashboard({ user, work, fees, modes, completed, staffLis
         />
         <KpiCard
           label="Completed This Month" icon="task_alt" iconClass="ic-success" accentClass="kpi-green"
-          value={completed} sub="December 2026 filings & audits"
-          onClick={() => document.getElementById('pending-work')?.scrollIntoView({ behavior: 'smooth' })}
+          value={completed} sub="Click to view completed list"
+          onClick={() => navigate('/completed')}
         />
         {isAdmin && (
           <>

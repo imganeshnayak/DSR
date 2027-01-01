@@ -5,6 +5,7 @@ import {
   createStaff,
   createWork,
   getBootstrap,
+  getCompletedWork,
   getTransactions,
   recordReceipt,
   toggleChecklist,
@@ -24,6 +25,7 @@ router.patch('/clients/:id', requirePrincipal, updateClient);
 router.post('/staff', requirePrincipal, createStaff);
 router.patch('/staff/:id', requirePrincipal, updateStaff);
 router.post('/work', createWork);
+router.get('/work/completed', getCompletedWork);
 router.patch('/work/:ref/checklist', toggleChecklist);
 router.patch('/work/:ref/delay-reason', updateDelayReason);
 router.patch('/work/:ref/complete', completeWork);

@@ -24,6 +24,7 @@ export const updateStaffApi = (id, staff) => api.patch(`/staff/${encodeURICompon
 export const updateFeeApi = (id, fee) => api.patch(`/fees/${encodeURIComponent(id)}`, fee).then((r) => r.data);
 export const fetchTransactionsApi = () => api.get('/transactions').then((r) => r.data);
 export const createWorkApi = (work) => api.post('/work', work).then((r) => r.data);
+export const fetchCompletedWorkApi = () => api.get('/work/completed').then((r) => r.data);
 export const toggleChecklistApi = (ref, index, done) =>
   api.patch(`/work/${encodeURIComponent(ref)}/checklist`, { index, done }).then((r) => r.data);
 export const updateDelayReasonApi = (ref, delayReason) =>

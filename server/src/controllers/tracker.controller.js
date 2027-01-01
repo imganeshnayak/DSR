@@ -549,20 +549,43 @@ export async function updateDelayReason(req, res) {
   res.json({ work: item });
 }
 
+export async function getCompletedWork(req, res) {
+  if (!isDBConnected()) {
+    const items = [...(memoryStore.completedWork || [])].sort(
+      (a, b) => new Date(b.completedAt || 0) - new Date(a.completedAt || 0),
+    );
+    return res.json({ work: items });
+  }
+  const items = await Work.find({ status: 'Completed' }).sort({ completedAt: -1, updatedAt: -1 }).lean();
+  res.json({ work: items });
+}
+
 export async function completeWork(req, res) {
   const idOrRef = decodeURIComponent(req.params.ref);
   const delayReason = req.body?.delayReason !== undefined ? String(req.body.delayReason).trim() : undefined;
+  const completedAt = new Date();
+  const completedBy = req.user?.name || '';
 
   if (!isDBConnected()) {
     const idx = memoryStore.work.findIndex((w) => w._id === idOrRef || w.ref === idOrRef);
     if (idx === -1) return res.status(404).json({ error: 'Work item not found.' });
-    if (delayReason !== undefined) memoryStore.work[idx].delayReason = delayReason;
-    memoryStore.work.splice(idx, 1);
+    const [doneItem] = memoryStore.work.splice(idx, 1);
+    if (delayReason !== undefined) doneItem.delayReason = delayReason;
+    doneItem.status = 'Completed';
+    doneItem.completedAt = completedAt;
+    doneItem.completedBy = completedBy;
+    memoryStore.completedWork = memoryStore.completedWork || [];
+    memoryStore.completedWork.unshift(doneItem);
     memoryStore.completed += 1;
     return res.json({ id: idOrRef, completed: memoryStore.completed });
   }
 
-  const update = { status: 'Completed', ...(delayReason !== undefined ? { delayReason } : {}) };
+  const update = {
+    status: 'Completed',
+    completedAt,
+    completedBy,
+    ...(delayReason !== undefined ? { delayReason } : {}),
+  };
   const updated = await Work.findOneAndUpdate(idFilter(idOrRef), update, { new: true });
   if (!updated) return res.status(404).json({ error: 'Work item not found.' });
 

@@ -7,6 +7,7 @@ import LoadingScreen from './components/LoadingScreen.jsx';
 import { Toast } from './components/Modals.jsx';
 import ClientEntry from './pages/ClientEntry.jsx';
 import ClientMaster from './pages/ClientMaster.jsx';
+import CompletedWork from './pages/CompletedWork.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import FeesPending from './pages/FeesPending.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
@@ -333,6 +334,7 @@ export default function App() {
                 )}
               />
               <Route path="/clients" element={<ClientMaster user={user} clientsList={clientsList} work={work} fees={fees} onUpdateClient={handleUpdateClient} />} />
+              <Route path="/completed" element={<CompletedWork />} />
               <Route path="/client-entry" element={<ClientEntry nextRef={nextRefLabel} clientsList={clientsList} onSave={handleAddClient} />} />
               <Route path="/new-work" element={<NewWorkEntry user={user} staffList={staffList} clientsList={clientsList} onSave={handleAddWork} />} />
               <Route path="/fees" element={<FeesPending user={user} fees={fees} work={work} onRecordReceipt={handleReceipt} onUpdateFee={handleUpdateFee} />} />

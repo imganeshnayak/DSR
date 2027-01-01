@@ -40,6 +40,8 @@ const workSchema = new mongoose.Schema(
     repeat: { type: repeatSchema, default: null },
     checklist: { type: [checklistItemSchema], default: [] },
     delayReason: { type: String, default: '', trim: true },
+    completedAt: { type: Date, default: null },
+    completedBy: { type: String, default: '', trim: true },
   },
   { timestamps: true },
 );
