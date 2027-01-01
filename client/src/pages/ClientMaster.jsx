@@ -1,9 +1,44 @@
 import { useMemo, useState } from 'react';
+import { CLIENT_TYPES } from '../constants/options.js';
 import { inr } from '../utils/format.js';
 
-export default function ClientList({ clientsList, work, fees }) {
+export default function ClientList({ user, clientsList, work, fees, onUpdateClient }) {
+  const isAdmin = user?.role !== 'staff';
   const [query, setQuery] = useState('');
   const [copiedKey, setCopiedKey] = useState('');
+  const [editTarget, setEditTarget] = useState(null);
+  const [editForm, setEditForm] = useState({});
+  const [editError, setEditError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const openEdit = (c) => {
+    setEditTarget(c);
+    setEditForm({
+      name: c.name || '',
+      type: c.type || '',
+      pan: c.pan || '',
+      gstin: c.gstin || '',
+      contact: c.contact || '',
+      phone: c.phone || '',
+      email: c.email || '',
+    });
+    setEditError('');
+  };
+
+  const saveEdit = async (e) => {
+    e.preventDefault();
+    if (!editForm.name?.trim()) return setEditError('Client name is required.');
+    setSaving(true);
+    setEditError('');
+    try {
+      await onUpdateClient(editTarget, editForm);
+      setEditTarget(null);
+    } catch (err) {
+      setEditError(err?.message || 'Failed to update client.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const copyValue = async (key, value) => {
     if (!value) return;
@@ -70,11 +105,12 @@ export default function ClientList({ clientsList, work, fees }) {
                 <th>Ref No</th><th>Client</th><th>Type</th><th>PAN</th><th>GSTIN</th><th>Contact Person</th><th>Contact</th>
                 <th>Pending Jobs</th>
                 <th className="right">Billed</th><th className="right">Received</th><th className="right">Balance</th>
+                {isAdmin && <th className="right">Action</th>}
               </tr>
             </thead>
             <tbody>
               {filteredClients.length === 0 && (
-                <tr><td colSpan="11" className="empty-cell">{clients.length === 0 ? 'No clients yet.' : 'No matching clients.'}</td></tr>
+                <tr><td colSpan={isAdmin ? 12 : 11} className="empty-cell">{clients.length === 0 ? 'No clients yet.' : 'No matching clients.'}</td></tr>
               )}
               {filteredClients.map((c) => (
                 <tr key={c.name}>
@@ -120,12 +156,73 @@ export default function ClientList({ clientsList, work, fees }) {
                   <td className="right nowrap tabular">{inr(c.billed)}</td>
                   <td className="right nowrap tabular money-green">{inr(c.received)}</td>
                   <td className="right nowrap tabular money-balance">{inr(c.billed - c.received)}</td>
+                  {isAdmin && (
+                    <td className="right nowrap">
+                      <button type="button" className="btn btn-secondary" onClick={() => openEdit(c)}>
+                        Edit
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </section>
+
+      {editTarget && (
+        <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) setEditTarget(null); }}>
+          <form className="modal lg" role="dialog" aria-modal="true" aria-label="Edit Client" onSubmit={saveEdit}>
+            <div className="modal-head">
+              <div>
+                <h3>Edit Client</h3>
+                <p>{editTarget.ref || editTarget.name}</p>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => setEditTarget(null)} aria-label="Close">
+                <span className="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div className="form-grid">
+              <div className="field span2">
+                <label className="lg" htmlFor="editClientName">Client Name</label>
+                <input id="editClientName" type="text" value={editForm.name} onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))} />
+              </div>
+              <div className="field">
+                <label className="lg" htmlFor="editClientType">Entity Type</label>
+                <select id="editClientType" value={editForm.type} onChange={(e) => setEditForm((f) => ({ ...f, type: e.target.value }))}>
+                  <option value="">Select type</option>
+                  {CLIENT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label className="lg" htmlFor="editClientContact">Contact Person</label>
+                <input id="editClientContact" type="text" value={editForm.contact} onChange={(e) => setEditForm((f) => ({ ...f, contact: e.target.value }))} />
+              </div>
+              <div className="field">
+                <label className="lg" htmlFor="editClientPan">PAN</label>
+                <input id="editClientPan" type="text" maxLength={10} className="mono" value={editForm.pan} onChange={(e) => setEditForm((f) => ({ ...f, pan: e.target.value.toUpperCase() }))} />
+              </div>
+              <div className="field">
+                <label className="lg" htmlFor="editClientGstin">GSTIN</label>
+                <input id="editClientGstin" type="text" maxLength={15} className="mono" value={editForm.gstin} onChange={(e) => setEditForm((f) => ({ ...f, gstin: e.target.value.toUpperCase() }))} />
+              </div>
+              <div className="field">
+                <label className="lg" htmlFor="editClientPhone">Phone</label>
+                <input id="editClientPhone" type="tel" maxLength={10} value={editForm.phone} onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))} />
+              </div>
+              <div className="field">
+                <label className="lg" htmlFor="editClientEmail">Email</label>
+                <input id="editClientEmail" type="email" value={editForm.email} onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))} />
+              </div>
+            </div>
+            {editError && <p className="form-error">{editError}</p>}
+            <div className="modal-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => setEditTarget(null)}>Cancel</button>
+              <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</button>
+            </div>
+          </form>
+        </div>
+      )}
     </main>
   );
 }

@@ -118,6 +118,8 @@ select:focus, input:focus { outline: 2px solid var(--primary); outline-offset: 0
   background: var(--surface-lowest); border: 1px solid var(--outline-variant);
   border-radius: 12px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
 }
+.kpi-clickable { cursor: pointer; transition: border-color .12s ease-out, box-shadow .12s ease-out; }
+.kpi-clickable:hover { border-color: var(--primary); box-shadow: 0 4px 12px rgba(2, 36, 72, .08); }
 .kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .kpi-head h2 { font-family: 'Lato', sans-serif; font-size: 14px; font-weight: 700; color: var(--on-surface-variant); }
 .kpi .value { font-family: 'Archivo', sans-serif; font-size: 36px; line-height: 42px; font-weight: 700; letter-spacing: -.5px; }

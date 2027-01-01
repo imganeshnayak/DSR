@@ -159,6 +159,143 @@ function nextStaffKey(list) {
   return `Staff ${maxNum + 1}`;
 }
 
+export async function updateClient(req, res) {
+  const idOrRef = decodeURIComponent(req.params.id);
+  const name = req.body.name !== undefined ? String(req.body.name).trim() : undefined;
+  if (name !== undefined && !name) return res.status(400).json({ error: 'Client name cannot be empty.' });
+
+  const phone = req.body.phone !== undefined ? String(req.body.phone).trim() : undefined;
+  if (phone && !/^\d{10}$/.test(phone)) {
+    return res.status(400).json({ error: 'Phone number must be 10 digits.' });
+  }
+  const pan = req.body.pan !== undefined ? String(req.body.pan).trim().toUpperCase() : undefined;
+  if (pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) {
+    return res.status(400).json({ error: 'PAN must be 10 characters (e.g. ABCDE1234F).' });
+  }
+  const gstin = req.body.gstin !== undefined ? String(req.body.gstin).trim().toUpperCase() : undefined;
+  if (gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) {
+    return res.status(400).json({ error: 'GSTIN must be 15 characters (e.g. 29ABCDE1234F1Z5).' });
+  }
+
+  const update = {};
+  for (const field of ['name', 'type', 'contact', 'phone', 'email', 'dobOrIncorp', 'address', 'pan', 'gstin', 'tan', 'cin', 'aadhaar', 'itrForm', 'gstScheme', 'notes']) {
+    if (req.body[field] !== undefined) {
+      const val = String(req.body[field]).trim();
+      update[field] = ['pan', 'gstin', 'tan', 'cin'].includes(field) ? val.toUpperCase() : val;
+    }
+  }
+
+  if (!isDBConnected()) {
+    const item = memoryStore.clients.find((c) => c._id === idOrRef || c.ref === idOrRef || c.name === idOrRef);
+    if (!item) return res.status(404).json({ error: 'Client not found.' });
+    Object.assign(item, update);
+    return res.json({ client: item });
+  }
+
+  const updated = await Client.findOneAndUpdate(idFilter(idOrRef), { $set: update }, { new: true });
+  if (!updated) return res.status(404).json({ error: 'Client not found.' });
+  res.json({ client: updated });
+}
+
+export async function updateStaff(req, res) {
+  const idOrKey = decodeURIComponent(req.params.id);
+  const name = req.body.name !== undefined ? String(req.body.name).trim() : undefined;
+  const email = req.body.email !== undefined ? String(req.body.email).trim().toLowerCase() : undefined;
+  const role = req.body.role !== undefined ? String(req.body.role).trim() : undefined;
+  const password = req.body.password !== undefined ? String(req.body.password) : '';
+
+  if (name !== undefined && !name) return res.status(400).json({ error: 'Staff name cannot be empty.' });
+  if (password && password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+
+  if (!isDBConnected()) {
+    const item = memoryStore.staff.find((s) => s._id === idOrKey || s.key === idOrKey);
+    if (!item) return res.status(404).json({ error: 'Staff member not found.' });
+    const oldEmail = item.email;
+    if (name !== undefined) {
+      item.name = name;
+      item.label = `${item.key} (${name})`;
+    }
+    if (email !== undefined) item.email = email;
+    if (role !== undefined) item.role = role;
+    const u = memoryStore.users.find((x) => x.email === oldEmail);
+    if (u) {
+      if (name !== undefined) u.name = name;
+      if (email !== undefined) u.email = email;
+      if (password) u.passwordHash = await bcrypt.hash(password, 10);
+    }
+    return res.json({ staff: item });
+  }
+
+  const filter = mongoose.Types.ObjectId.isValid(idOrKey) ? { _id: idOrKey } : { key: idOrKey };
+  const existing = await Staff.findOne(filter);
+  if (!existing) return res.status(404).json({ error: 'Staff member not found.' });
+  const oldEmail = existing.email;
+  if (name !== undefined) {
+    existing.name = name;
+    existing.label = `${existing.key} (${name})`;
+  }
+  if (email !== undefined) existing.email = email;
+  if (role !== undefined) existing.role = role;
+  await existing.save();
+
+  if (oldEmail) {
+    const userUpdate = {};
+    if (name !== undefined) userUpdate.name = name;
+    if (email !== undefined) userUpdate.email = email;
+    if (password) userUpdate.passwordHash = await bcrypt.hash(password, 10);
+    if (Object.keys(userUpdate).length) {
+      await User.findOneAndUpdate({ email: oldEmail }, { $set: userUpdate });
+    }
+  }
+  res.json({ staff: existing });
+}
+
+export async function updateFee(req, res) {
+  const idOrRef = decodeURIComponent(req.params.id);
+  const update = {};
+  if (req.body.job !== undefined) update.job = String(req.body.job).trim();
+  if (req.body.billed !== undefined) update.billed = Math.max(0, Number(req.body.billed) || 0);
+  if (req.body.received !== undefined) update.received = Math.max(0, Number(req.body.received) || 0);
+
+  if (!isDBConnected()) {
+    const item = memoryStore.fees.find((f) => f._id === idOrRef || f.ref === idOrRef);
+    if (!item) return res.status(404).json({ error: 'Fee record not found.' });
+    Object.assign(item, update);
+    return res.json({ fee: item });
+  }
+
+  const updated = await Fee.findOneAndUpdate(idFilter(idOrRef), { $set: update }, { new: true });
+  if (!updated) return res.status(404).json({ error: 'Fee record not found.' });
+  res.json({ fee: updated });
+}
+
+export async function getTransactions(req, res) {
+  const fees = isDBConnected()
+    ? await Fee.find().sort({ updatedAt: -1 }).lean()
+    : memoryStore.fees;
+
+  const transactions = [];
+  for (const f of fees) {
+    const receipts = Array.isArray(f.receipts) ? f.receipts : [];
+    for (const r of receipts) {
+      transactions.push({
+        feeId: f._id || f.ref,
+        ref: f.ref,
+        client: f.client,
+        job: f.job || '',
+        date: r.date || '',
+        taxationAmount: Number(r.taxationAmount) || 0,
+        feesAmount: Number(r.feesAmount) || 0,
+        amount: Number(r.amount) || 0,
+        mode: r.mode || '',
+        utr: r.utr || '',
+      });
+    }
+  }
+  transactions.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  res.json({ transactions });
+}
+
 export async function createStaff(req, res) {
   const name = String(req.body.name || '').trim();
   const email = String(req.body.email || '').trim().toLowerCase();

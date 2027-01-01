@@ -156,7 +156,7 @@ export function ReceiptModal({ fee, onClose, onSave }) {
         <input id="receiptDate" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </div>
       <div className="field">
-        <label className="lg" htmlFor="receiptTaxationAmount">Taxation Amount (₹)</label>
+        <label className="lg" htmlFor="receiptTaxationAmount">Tax / GST Amount (₹)</label>
         <input
           id="receiptTaxationAmount" type="number" min="0" value={taxationAmount}
           onChange={(e) => setTaxationAmount(e.target.value)} className="tabular"

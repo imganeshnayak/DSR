@@ -1,12 +1,18 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { CompleteModal, DelayReasonModal } from '../components/Modals.jsx';
 import { JOB_TYPE_FILTERS } from '../constants/options.js';
 import { inr } from '../utils/format.js';
 
-function KpiCard({ label, icon, iconClass, accentClass = '', value, sub, subClass = '', valueClass = '' }) {
+function KpiCard({ label, icon, iconClass, accentClass = '', value, sub, subClass = '', valueClass = '', onClick }) {
   return (
-    <article className={`kpi ${accentClass}`}>
+    <article
+      className={`kpi ${accentClass}${onClick ? ' kpi-clickable' : ''}`}
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
+    >
       <div className="kpi-head">
         <span className={`kpi-icon-badge ${iconClass}`} aria-hidden="true">
           <span className="material-symbols-outlined">{icon}</span>
@@ -27,6 +33,7 @@ function statusPill(w) {
 }
 
 export default function Dashboard({ user, work, fees, modes, completed, staffList, clientsList, searchQuery = '', onCompleteWork, onToggleChecklist, onUpdateDelayReason }) {
+  const navigate = useNavigate();
   const isAdmin = user?.role !== 'staff';
   const [staff, setStaff] = useState('all');
   const [client, setClient] = useState('all');
@@ -86,10 +93,12 @@ export default function Dashboard({ user, work, fees, modes, completed, staffLis
           label="Pending Work" icon="pending_actions" iconClass="ic-primary" accentClass="kpi-indigo"
           value={work.length}
           sub={`${urgentCount} Overdue / Due This Week`} subClass="kpi-pill-blue"
+          onClick={() => document.getElementById('pending-work')?.scrollIntoView({ behavior: 'smooth' })}
         />
         <KpiCard
           label="Completed This Month" icon="task_alt" iconClass="ic-success" accentClass="kpi-green"
           value={completed} sub="December 2026 filings & audits"
+          onClick={() => document.getElementById('pending-work')?.scrollIntoView({ behavior: 'smooth' })}
         />
         {isAdmin && (
           <>

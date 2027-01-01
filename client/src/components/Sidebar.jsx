@@ -51,10 +51,16 @@ export default function Sidebar({ user, onExport, onLogout }) {
               Fees Pending
             </NavLink>
             {user?.role !== 'staff' && (
-              <NavLink to="/staff" onClick={close} className={({ isActive }) => (isActive ? 'active' : undefined)}>
-                <span className="material-symbols-outlined" aria-hidden="true">group</span>
-                Staff
-              </NavLink>
+              <>
+                <NavLink to="/transactions" onClick={close} className={({ isActive }) => (isActive ? 'active' : undefined)}>
+                  <span className="material-symbols-outlined" aria-hidden="true">receipt_long</span>
+                  Transactions
+                </NavLink>
+                <NavLink to="/staff" onClick={close} className={({ isActive }) => (isActive ? 'active' : undefined)}>
+                  <span className="material-symbols-outlined" aria-hidden="true">group</span>
+                  Staff
+                </NavLink>
+              </>
             )}
           </nav>
 

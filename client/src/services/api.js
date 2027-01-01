@@ -18,7 +18,11 @@ export const fetchMeApi = () => api.get('/auth/me').then((r) => r.data);
 
 export const fetchBootstrap = () => api.get('/bootstrap').then((r) => r.data);
 export const createClientApi = (client) => api.post('/clients', client).then((r) => r.data);
+export const updateClientApi = (id, client) => api.patch(`/clients/${encodeURIComponent(id)}`, client).then((r) => r.data);
 export const createStaffApi = (staff) => api.post('/staff', staff).then((r) => r.data);
+export const updateStaffApi = (id, staff) => api.patch(`/staff/${encodeURIComponent(id)}`, staff).then((r) => r.data);
+export const updateFeeApi = (id, fee) => api.patch(`/fees/${encodeURIComponent(id)}`, fee).then((r) => r.data);
+export const fetchTransactionsApi = () => api.get('/transactions').then((r) => r.data);
 export const createWorkApi = (work) => api.post('/work', work).then((r) => r.data);
 export const toggleChecklistApi = (ref, index, done) =>
   api.patch(`/work/${encodeURIComponent(ref)}/checklist`, { index, done }).then((r) => r.data);

@@ -2,8 +2,37 @@ import { useMemo, useState } from 'react';
 import { ReceiptModal } from '../components/Modals.jsx';
 import { inr } from '../utils/format.js';
 
-export default function FeesPending({ fees, work = [], onRecordReceipt }) {
+export default function FeesPending({ user, fees, work = [], onRecordReceipt, onUpdateFee }) {
+  const isAdmin = user?.role !== 'staff';
   const [receiptTarget, setReceiptTarget] = useState(null);
+  const [editTarget, setEditTarget] = useState(null);
+  const [editForm, setEditForm] = useState({ job: '', billed: 0, received: 0 });
+  const [editError, setEditError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const openEdit = (f) => {
+    setEditTarget(f);
+    setEditForm({ job: f.job || '', billed: f.billed, received: f.received });
+    setEditError('');
+  };
+
+  const saveEdit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setEditError('');
+    try {
+      await onUpdateFee(editTarget, {
+        job: editForm.job.trim(),
+        billed: Number(editForm.billed) || 0,
+        received: Number(editForm.received) || 0,
+      });
+      setEditTarget(null);
+    } catch (err) {
+      setEditError(err?.message || 'Failed to update fee.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const jobByRef = useMemo(
     () => Object.fromEntries(work.map((w) => [w.ref, w.job])),
@@ -62,9 +91,16 @@ export default function FeesPending({ fees, work = [], onRecordReceipt }) {
                     <td className={`right nowrap tabular ${f.received > 0 ? 'money-green' : 'money-zero'}`}>{inr(f.received)}</td>
                     <td className="right nowrap tabular money-balance">{inr(f.billed - f.received)}</td>
                     <td className="right nowrap">
-                      <button type="button" className="btn btn-secondary" onClick={() => setReceiptTarget(f)}>
-                        Record Receipt
-                      </button>
+                      <div style={{ display: 'inline-flex', gap: 8 }}>
+                        {isAdmin && (
+                          <button type="button" className="btn btn-ghost" onClick={() => openEdit(f)}>
+                            Edit
+                          </button>
+                        )}
+                        <button type="button" className="btn btn-secondary" onClick={() => setReceiptTarget(f)}>
+                          Record Receipt
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 )),
@@ -80,6 +116,39 @@ export default function FeesPending({ fees, work = [], onRecordReceipt }) {
           onClose={() => setReceiptTarget(null)}
           onSave={onRecordReceipt}
         />
+      )}
+
+      {editTarget && (
+        <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) setEditTarget(null); }}>
+          <form className="modal sm" role="dialog" aria-modal="true" aria-label="Edit Fee" onSubmit={saveEdit}>
+            <div className="modal-head">
+              <div>
+                <h3>Edit Fee</h3>
+                <p>{editTarget.ref} • {editTarget.client}</p>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => setEditTarget(null)} aria-label="Close">
+                <span className="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div className="field">
+              <label className="lg" htmlFor="editFeeJob">Job</label>
+              <input id="editFeeJob" type="text" value={editForm.job} onChange={(e) => setEditForm((f) => ({ ...f, job: e.target.value }))} />
+            </div>
+            <div className="field">
+              <label className="lg" htmlFor="editFeeBilled">Billed (₹)</label>
+              <input id="editFeeBilled" type="number" min="0" className="tabular" value={editForm.billed} onChange={(e) => setEditForm((f) => ({ ...f, billed: e.target.value }))} />
+            </div>
+            <div className="field">
+              <label className="lg" htmlFor="editFeeReceived">Received (₹)</label>
+              <input id="editFeeReceived" type="number" min="0" className="tabular" value={editForm.received} onChange={(e) => setEditForm((f) => ({ ...f, received: e.target.value }))} />
+            </div>
+            {editError && <p className="form-error">{editError}</p>}
+            <div className="modal-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => setEditTarget(null)}>Cancel</button>
+              <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</button>
+            </div>
+          </form>
+        </div>
       )}
     </main>
   );

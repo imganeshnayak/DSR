@@ -15,8 +15,9 @@ import NewWorkEntry from './pages/NewWorkEntry.jsx';
 import Register from './pages/Register.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import StaffMaster from './pages/StaffMaster.jsx';
+import Transactions from './pages/Transactions.jsx';
 import {
-  completeWorkApi, createClientApi, createStaffApi, createWorkApi, fetchBootstrap, fetchMeApi, loginApi, recordReceiptApi, registerApi, toggleChecklistApi, updateDelayReasonApi,
+  completeWorkApi, createClientApi, createStaffApi, createWorkApi, fetchBootstrap, fetchMeApi, loginApi, recordReceiptApi, registerApi, toggleChecklistApi, updateClientApi, updateDelayReasonApi, updateFeeApi, updateStaffApi,
 } from './services/api.js';
 import { exportTrackerExcel } from './utils/exportExcel.js';
 
@@ -212,6 +213,53 @@ export default function App() {
     }
   });
 
+  const handleUpdateClient = async (clientItem, payload) => withBusy(async () => {
+    const id = clientItem._id || clientItem.ref || clientItem.name;
+    try {
+      const res = await updateClientApi(id, payload);
+      if (res?.client) {
+        setClientsList((list) => list.map((c) => ((c._id ? c._id === res.client._id : c.name === clientItem.name) ? res.client : c)));
+      }
+      showToast('Client updated.');
+    } catch (err) {
+      const msg = err?.response?.data?.error || 'Failed to update client.';
+      showToast(msg);
+      throw new Error(msg);
+    }
+  });
+
+  const handleUpdateStaff = async (staffItem, payload) => withBusy(async () => {
+    const id = staffItem._id || staffItem.key;
+    try {
+      const res = await updateStaffApi(id, payload);
+      if (res?.staff) {
+        setStaffList((list) => list.map((s) => ((s._id ? s._id === res.staff._id : s.key === staffItem.key) ? res.staff : s)));
+      }
+      showToast('Staff updated.');
+    } catch (err) {
+      const msg = err?.response?.data?.error || 'Failed to update staff.';
+      showToast(msg);
+      throw new Error(msg);
+    }
+  });
+
+  const handleUpdateFee = async (feeItem, payload) => withBusy(async () => {
+    const id = feeItem._id || feeItem.ref;
+    try {
+      const res = await updateFeeApi(id, payload);
+      if (res?.fee) {
+        setFees((list) => list
+          .map((f) => ((f._id ? f._id === res.fee._id : f.ref === feeItem.ref) ? res.fee : f))
+          .filter((f) => f.received < f.billed));
+      }
+      showToast('Fee record updated.');
+    } catch (err) {
+      const msg = err?.response?.data?.error || 'Failed to update fee record.';
+      showToast(msg);
+      throw new Error(msg);
+    }
+  });
+
   const handleAddWork = async ({ client, jobType, status, description, staffLabel, dueDate, fee, repeat, checklist }) => withBusy(async () => {
     try {
       const res = await createWorkApi({ client, jobType, status, description, staffLabel, dueDate, fee, repeat, checklist });
@@ -284,13 +332,17 @@ export default function App() {
                   />
                 )}
               />
-              <Route path="/clients" element={<ClientMaster clientsList={clientsList} work={work} fees={fees} />} />
+              <Route path="/clients" element={<ClientMaster user={user} clientsList={clientsList} work={work} fees={fees} onUpdateClient={handleUpdateClient} />} />
               <Route path="/client-entry" element={<ClientEntry nextRef={nextRefLabel} clientsList={clientsList} onSave={handleAddClient} />} />
               <Route path="/new-work" element={<NewWorkEntry user={user} staffList={staffList} clientsList={clientsList} onSave={handleAddWork} />} />
-              <Route path="/fees" element={<FeesPending fees={fees} work={work} onRecordReceipt={handleReceipt} />} />
+              <Route path="/fees" element={<FeesPending user={user} fees={fees} work={work} onRecordReceipt={handleReceipt} onUpdateFee={handleUpdateFee} />} />
+              <Route
+                path="/transactions"
+                element={user?.role === 'staff' ? <Navigate to="/" replace /> : <Transactions />}
+              />
               <Route
                 path="/staff"
-                element={user?.role === 'staff' ? <Navigate to="/" replace /> : <StaffMaster user={user} staffList={staffList} work={work} onAddStaff={handleAddStaff} />}
+                element={user?.role === 'staff' ? <Navigate to="/" replace /> : <StaffMaster user={user} staffList={staffList} work={work} onAddStaff={handleAddStaff} onUpdateStaff={handleUpdateStaff} />}
               />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
