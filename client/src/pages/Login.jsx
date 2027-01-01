@@ -66,6 +66,9 @@ export default function Login({ onLogin }) {
         </button>
 
         <p className="auth-foot">
+          <Link to="/forgot-password">Forgot password?</Link>
+        </p>
+        <p className="auth-foot">
           Don&apos;t have an account? <Link to="/register">Register</Link>
         </p>
       </form>

@@ -189,6 +189,14 @@ td .sub { font-size: 12px; font-weight: 700; color: var(--on-surface-variant); d
   background: none; border: 0; padding: 0; margin-top: 2px;
   color: var(--primary); font-size: 12px; font-weight: 700; text-decoration: underline;
 }
+.contact-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.copy-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--surface-low); border: 1px solid transparent; border-radius: 6px;
+  padding: 2px 8px; font-size: 13px; color: var(--on-surface); white-space: nowrap;
+}
+.copy-chip:hover { border-color: var(--outline-variant); background: #eeedf1; }
+.copy-chip .material-symbols-outlined { font-size: 14px; color: var(--on-surface-variant); }
 .nowrap { white-space: nowrap; }
 .right { text-align: right; }
 .money-green { color: var(--success); }

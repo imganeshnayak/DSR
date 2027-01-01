@@ -12,6 +12,8 @@ api.interceptors.request.use((config) => {
 
 export const loginApi = (credentials) => api.post('/auth/login', credentials).then((r) => r.data);
 export const registerApi = (payload) => api.post('/auth/register', payload).then((r) => r.data);
+export const forgotPasswordApi = (email) => api.post('/auth/forgot-password', { email }).then((r) => r.data);
+export const resetPasswordApi = (token, password) => api.post('/auth/reset-password', { token, password }).then((r) => r.data);
 export const fetchMeApi = () => api.get('/auth/me').then((r) => r.data);
 
 export const fetchBootstrap = () => api.get('/bootstrap').then((r) => r.data);

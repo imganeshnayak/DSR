@@ -9,13 +9,16 @@ import ClientEntry from './pages/ClientEntry.jsx';
 import ClientMaster from './pages/ClientMaster.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import FeesPending from './pages/FeesPending.jsx';
+import ForgotPassword from './pages/ForgotPassword.jsx';
 import Login from './pages/Login.jsx';
 import NewWorkEntry from './pages/NewWorkEntry.jsx';
 import Register from './pages/Register.jsx';
+import ResetPassword from './pages/ResetPassword.jsx';
 import StaffMaster from './pages/StaffMaster.jsx';
 import {
   completeWorkApi, createClientApi, createStaffApi, createWorkApi, fetchBootstrap, fetchMeApi, loginApi, recordReceiptApi, registerApi, toggleChecklistApi, updateDelayReasonApi,
 } from './services/api.js';
+import { exportTrackerExcel } from './utils/exportExcel.js';
 
 const EMPTY_MODES = {
   'Bank Transfer (NEFT / IMPS)': 0,
@@ -223,29 +226,8 @@ export default function App() {
   });
 
   const handleExport = () => {
-    const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
-    const lines = [
-      'BVC & Co. — Work & Fee Tracker (FY 2026-27)',
-      '',
-      'Pending Work',
-      'Ref No,Client,Job,Details,Due,Assigned,Status',
-      ...work.map((w) => [w.ref, w.client, w.job, w.sub, w.dueLabel, w.staffLabel, w.status].map(esc).join(',')),
-      '',
-      'Fees Pending',
-      'Ref No,Client,Billed,Received,Balance',
-      ...fees.map((f) => [f.ref, f.client, f.billed, f.received, f.billed - f.received].map(esc).join(',')),
-      '',
-      'Fees Received This Month by Mode',
-      'Mode,Amount',
-      ...Object.entries(modes).map(([k, v]) => [k, v].map(esc).join(',')),
-    ];
-    const url = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'BVC_Work_Fee_Tracker_Dec2026.csv';
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('Excel report exported for all pending work and fee lists.');
+    exportTrackerExcel({ work, fees, modes, completed, staffList, clientsList });
+    showToast('Multi-sheet Excel report exported.');
   };
 
   if (!token) {
@@ -254,6 +236,8 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login onLogin={handleLogin} />} />
           <Route path="/register" element={<Register onRegister={handleRegister} />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword onResetSuccess={showToast} />} />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
         {import.meta.env.DEV && <Agentation appName="BVC Work & Fee Tracker" />}

@@ -3,6 +3,18 @@ import { inr } from '../utils/format.js';
 
 export default function ClientList({ clientsList, work, fees }) {
   const [query, setQuery] = useState('');
+  const [copiedKey, setCopiedKey] = useState('');
+
+  const copyValue = async (key, value) => {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey((k) => (k === key ? '' : k)), 1500);
+    } catch {
+      // Clipboard API may be unavailable in insecure contexts
+    }
+  };
 
   const clients = useMemo(() => {
     const map = {};
@@ -55,14 +67,14 @@ export default function ClientList({ clientsList, work, fees }) {
           <table>
             <thead>
               <tr>
-                <th>Ref No</th><th>Client</th><th>Type</th><th>PAN</th><th>GSTIN</th><th>Contact Person</th><th>Phone</th><th>Email</th>
+                <th>Ref No</th><th>Client</th><th>Type</th><th>PAN</th><th>GSTIN</th><th>Contact Person</th><th>Contact</th>
                 <th>Pending Jobs</th>
                 <th className="right">Billed</th><th className="right">Received</th><th className="right">Balance</th>
               </tr>
             </thead>
             <tbody>
               {filteredClients.length === 0 && (
-                <tr><td colSpan="12" className="empty-cell">{clients.length === 0 ? 'No clients yet.' : 'No matching clients.'}</td></tr>
+                <tr><td colSpan="11" className="empty-cell">{clients.length === 0 ? 'No clients yet.' : 'No matching clients.'}</td></tr>
               )}
               {filteredClients.map((c) => (
                 <tr key={c.name}>
@@ -72,8 +84,38 @@ export default function ClientList({ clientsList, work, fees }) {
                   <td className="mono">{c.pan || '—'}</td>
                   <td className="mono">{c.gstin || '—'}</td>
                   <td>{c.contact || '—'}</td>
-                  <td>{c.phone || '—'}</td>
-                  <td>{c.email || '—'}</td>
+                  <td>
+                    {c.phone || c.email ? (
+                      <div className="contact-stack">
+                        {c.phone && (
+                          <button
+                            type="button"
+                            className="copy-chip"
+                            title="Copy phone number"
+                            onClick={() => copyValue(`${c.name}-phone`, c.phone)}
+                          >
+                            <span className="tabular">{c.phone}</span>
+                            <span className="material-symbols-outlined" aria-hidden="true">
+                              {copiedKey === `${c.name}-phone` ? 'check' : 'content_copy'}
+                            </span>
+                          </button>
+                        )}
+                        {c.email && (
+                          <button
+                            type="button"
+                            className="copy-chip"
+                            title="Copy email"
+                            onClick={() => copyValue(`${c.name}-email`, c.email)}
+                          >
+                            <span>{c.email}</span>
+                            <span className="material-symbols-outlined" aria-hidden="true">
+                              {copiedKey === `${c.name}-email` ? 'check' : 'content_copy'}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    ) : '—'}
+                  </td>
                   <td className="tabular">{c.jobs}</td>
                   <td className="right nowrap tabular">{inr(c.billed)}</td>
                   <td className="right nowrap tabular money-green">{inr(c.received)}</td>
