@@ -5,7 +5,6 @@ import User from '../models/User.js';
 import { isDBConnected } from '../config/db.js';
 import { memoryStore } from '../utils/seedData.js';
 import { getJwtSecret } from '../middleware/auth.middleware.js';
-import { sendPasswordResetEmail } from '../utils/mailer.js';
 
 function signUser(user) {
   const id = String(user._id || user.id);
@@ -87,13 +86,14 @@ export async function forgotPassword(req, res) {
     if (isDBConnected()) {
       await user.save();
     }
-    sendPasswordResetEmail({ to: email, name: user.name, resetUrl }).catch((err) => {
-      console.error('[Password Reset] Email send failed:', err.message);
+    return res.json({
+      message: 'Password reset link generated. Open the link below within 30 minutes.',
+      resetUrl,
     });
   }
 
   res.json({
-    message: 'If an account exists for this email, a password reset link will be sent to your inbox shortly.',
+    message: 'If an account exists for this email, a password reset link has been generated.',
   });
 }
 

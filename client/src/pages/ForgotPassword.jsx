@@ -6,6 +6,7 @@ export default function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [resetUrl, setResetUrl] = useState('');
   const [loading, setLoading] = useState(false);
 
   const submit = async (e) => {
@@ -13,10 +14,12 @@ export default function ForgotPassword() {
     if (!email.trim()) return setError('Please enter your registered email.');
     setError('');
     setMessage('');
+    setResetUrl('');
     setLoading(true);
     try {
       const data = await forgotPasswordApi(email.trim());
-      setMessage(data.message || 'If an account exists for this email, a reset link has been sent.');
+      setMessage(data.message || 'If an account exists for this email, a reset link has been generated.');
+      if (data.resetUrl) setResetUrl(data.resetUrl);
     } catch (err) {
       setError(err?.response?.data?.error || 'Could not process reset request.');
     } finally {
@@ -52,7 +55,14 @@ export default function ForgotPassword() {
 
         {error && <p className="form-error">{error}</p>}
         {message && (
-          <p style={{ color: 'var(--success)', fontWeight: 700 }}>{message}</p>
+          <div className="field" style={{ gap: 6 }}>
+            <p style={{ color: 'var(--success)', fontWeight: 700 }}>{message}</p>
+            {resetUrl && (
+              <p className="preview" style={{ wordBreak: 'break-all' }}>
+                Reset link: <Link to={new URL(resetUrl).pathname + new URL(resetUrl).search}>{resetUrl}</Link>
+              </p>
+            )}
+          </div>
         )}
 
         <button type="submit" className="btn btn-primary" style={{ minHeight: 44 }} disabled={loading}>
