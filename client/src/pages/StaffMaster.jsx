@@ -147,7 +147,7 @@ export default function StaffMaster({ user, staffList, work, onAddStaff, onUpdat
                   </td>
                   {isAdmin && (
                     <td className="right nowrap">
-                      <button type="button" className="btn btn-secondary" onClick={() => openEdit(s)}>
+                      <button type="button" className="btn btn-secondary" title="Edit staff member" data-tooltip="Edit staff" onClick={() => openEdit(s)}>
                         Edit
                       </button>
                     </td>

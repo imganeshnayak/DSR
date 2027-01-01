@@ -276,6 +276,20 @@ td .sub { font-size: 12px; font-weight: 700; color: var(--on-surface-variant); d
   padding: 16px 24px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,.3);
   max-width: calc(100vw - 48px);
 }
+[data-tooltip] { position: relative; }
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute; left: 50%; bottom: calc(100% + 6px);
+  transform: translateX(-50%) translateY(4px);
+  background: #1a1c1e; color: #fff; font-size: 12px; font-weight: 600;
+  line-height: 1.3; padding: 5px 9px; border-radius: 6px; white-space: nowrap;
+  pointer-events: none; opacity: 0; z-index: 60;
+  transition: opacity .12s ease-out, transform .12s ease-out;
+}
+[data-tooltip]:hover::after,
+[data-tooltip]:focus-visible::after {
+  opacity: 1; transform: translateX(-50%) translateY(0);
+}
 
 @media (max-width: 1023px) {
   .kpis { grid-template-columns: 1fr 1fr; }

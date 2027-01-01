@@ -166,9 +166,9 @@ export default function ClientList({ user, clientsList, work, fees, onUpdateClie
                   <td className="right nowrap tabular money-balance">{inr(c.billed - c.received)}</td>
                   {isAdmin && (
                     <td className="right nowrap">
-                      <button type="button" className="btn btn-secondary" onClick={() => openEdit(c)}>
-                        Edit
-                      </button>
+                        <button type="button" className="btn btn-secondary" title="Edit client details" data-tooltip="Edit client" onClick={() => openEdit(c)}>
+                          Edit
+                        </button>
                     </td>
                   )}
                 </tr>
@@ -180,7 +180,7 @@ export default function ClientList({ user, clientsList, work, fees, onUpdateClie
 
       {editTarget && (
         <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) setEditTarget(null); }}>
-          <form className="modal lg" role="dialog" aria-modal="true" aria-label="Edit Client" onSubmit={saveEdit}>
+          <form className="modal lg" style={{ maxWidth: 820 }} role="dialog" aria-modal="true" aria-label="Edit Client" onSubmit={saveEdit}>
             <div className="modal-head">
               <div>
                 <h3>Edit Client</h3>

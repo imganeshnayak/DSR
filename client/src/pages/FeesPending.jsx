@@ -110,11 +110,11 @@ export default function FeesPending({ user, fees, work = [], onRecordReceipt, on
                     <td className="right nowrap">
                       <div style={{ display: 'inline-flex', gap: 8 }}>
                         {isAdmin && (
-                          <button type="button" className="btn btn-ghost" onClick={() => openEdit(f)}>
+                          <button type="button" className="btn btn-ghost" title="Edit fee record" data-tooltip="Edit fee" onClick={() => openEdit(f)}>
                             Edit
                           </button>
                         )}
-                        <button type="button" className="btn btn-secondary" onClick={() => setReceiptTarget(f)}>
+                        <button type="button" className="btn btn-secondary" title="Record payment receipt" data-tooltip="Record receipt" onClick={() => setReceiptTarget(f)}>
                           Record Receipt
                         </button>
                       </div>
