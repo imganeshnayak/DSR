@@ -18,6 +18,8 @@ const feeSchema = new mongoose.Schema(
     client: { type: String, required: true, trim: true },
     job: { type: String, default: '', trim: true },
     billed: { type: Number, required: true, min: 0 },
+    billedTax: { type: Number, default: 0, min: 0 },
+    billedFees: { type: Number, default: 0, min: 0 },
     received: { type: Number, default: 0, min: 0 },
     taxationAmount: { type: Number, default: 0, min: 0 },
     feesAmount: { type: Number, default: 0, min: 0 },

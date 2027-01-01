@@ -6,13 +6,19 @@ export default function FeesPending({ user, fees, work = [], onRecordReceipt, on
   const isAdmin = user?.role !== 'staff';
   const [receiptTarget, setReceiptTarget] = useState(null);
   const [editTarget, setEditTarget] = useState(null);
-  const [editForm, setEditForm] = useState({ job: '', billed: 0, received: 0 });
+  const [editForm, setEditForm] = useState({ job: '', billedTax: 0, billedFees: 0, received: 0 });
   const [editError, setEditError] = useState('');
   const [saving, setSaving] = useState(false);
 
   const openEdit = (f) => {
     setEditTarget(f);
-    setEditForm({ job: f.job || '', billed: f.billed, received: f.received });
+    const hasSplit = (Number(f.billedTax) || 0) > 0 || (Number(f.billedFees) || 0) > 0;
+    setEditForm({
+      job: f.job || '',
+      billedTax: hasSplit ? (Number(f.billedTax) || 0) : 0,
+      billedFees: hasSplit ? (Number(f.billedFees) || 0) : (Number(f.billed) || 0),
+      received: f.received,
+    });
     setEditError('');
   };
 
@@ -23,7 +29,8 @@ export default function FeesPending({ user, fees, work = [], onRecordReceipt, on
     try {
       await onUpdateFee(editTarget, {
         job: editForm.job.trim(),
-        billed: Number(editForm.billed) || 0,
+        billedTax: Number(editForm.billedTax) || 0,
+        billedFees: Number(editForm.billedFees) || 0,
         received: Number(editForm.received) || 0,
       });
       setEditTarget(null);
@@ -87,8 +94,18 @@ export default function FeesPending({ user, fees, work = [], onRecordReceipt, on
                     )}
                     <td className="nowrap mono">{f.ref}</td>
                     <td><span className="job">{f.job || jobByRef[f.ref] || '—'}</span></td>
-                    <td className="right nowrap tabular">{inr(f.billed)}</td>
-                    <td className={`right nowrap tabular ${f.received > 0 ? 'money-green' : 'money-zero'}`}>{inr(f.received)}</td>
+                    <td className="right nowrap tabular">
+                      {inr(f.billed)}
+                      {((Number(f.billedTax) || 0) > 0 || (Number(f.billedFees) || 0) > 0) && (
+                        <span className="sub">Tax {inr(f.billedTax || 0)} • Fees {inr(f.billedFees || 0)}</span>
+                      )}
+                    </td>
+                    <td className={`right nowrap tabular ${f.received > 0 ? 'money-green' : 'money-zero'}`}>
+                      {inr(f.received)}
+                      {((Number(f.taxationAmount) || 0) > 0 || (Number(f.feesAmount) || 0) > 0) && (
+                        <span className="sub">Tax {inr(f.taxationAmount || 0)} • Fees {inr(f.feesAmount || 0)}</span>
+                      )}
+                    </td>
                     <td className="right nowrap tabular money-balance">{inr(f.billed - f.received)}</td>
                     <td className="right nowrap">
                       <div style={{ display: 'inline-flex', gap: 8 }}>
@@ -135,8 +152,13 @@ export default function FeesPending({ user, fees, work = [], onRecordReceipt, on
               <input id="editFeeJob" type="text" value={editForm.job} onChange={(e) => setEditForm((f) => ({ ...f, job: e.target.value }))} />
             </div>
             <div className="field">
-              <label className="lg" htmlFor="editFeeBilled">Billed (₹)</label>
-              <input id="editFeeBilled" type="number" min="0" className="tabular" value={editForm.billed} onChange={(e) => setEditForm((f) => ({ ...f, billed: e.target.value }))} />
+              <label className="lg" htmlFor="editFeeBilledTax">Tax / GST Billed (₹)</label>
+              <input id="editFeeBilledTax" type="number" min="0" className="tabular" value={editForm.billedTax} onChange={(e) => setEditForm((f) => ({ ...f, billedTax: e.target.value }))} />
+            </div>
+            <div className="field">
+              <label className="lg" htmlFor="editFeeBilledFees">Fees Billed (₹)</label>
+              <input id="editFeeBilledFees" type="number" min="0" className="tabular" value={editForm.billedFees} onChange={(e) => setEditForm((f) => ({ ...f, billedFees: e.target.value }))} />
+              <p className="preview tabular">Total billed: {inr((Number(editForm.billedTax) || 0) + (Number(editForm.billedFees) || 0))}</p>
             </div>
             <div className="field">
               <label className="lg" htmlFor="editFeeReceived">Received (₹)</label>

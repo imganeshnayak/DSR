@@ -254,7 +254,15 @@ export async function updateFee(req, res) {
   const idOrRef = decodeURIComponent(req.params.id);
   const update = {};
   if (req.body.job !== undefined) update.job = String(req.body.job).trim();
-  if (req.body.billed !== undefined) update.billed = Math.max(0, Number(req.body.billed) || 0);
+  if (req.body.billedTax !== undefined || req.body.billedFees !== undefined) {
+    const billedTax = Math.max(0, Number(req.body.billedTax) || 0);
+    const billedFees = Math.max(0, Number(req.body.billedFees) || 0);
+    update.billedTax = billedTax;
+    update.billedFees = billedFees;
+    update.billed = billedTax + billedFees;
+  } else if (req.body.billed !== undefined) {
+    update.billed = Math.max(0, Number(req.body.billed) || 0);
+  }
   if (req.body.received !== undefined) update.received = Math.max(0, Number(req.body.received) || 0);
 
   if (!isDBConnected()) {
@@ -343,6 +351,8 @@ export async function createWork(req, res) {
     staffLabel = '',
     dueDate,
     fee = 0,
+    taxAmount,
+    feesAmount,
     repeat = null,
     checklist = [],
   } = req.body;
@@ -362,7 +372,10 @@ export async function createWork(req, res) {
     ...(repeat?.frequency ? [`Repeat ${repeat.frequency}`] : []),
     ...cleanChecklist.map((c) => (c.done ? `${c.label} ✓` : c.label)),
   ];
-  const numericFee = Math.max(0, Number(fee) || 0);
+  const hasFeeSplit = taxAmount !== undefined || feesAmount !== undefined;
+  const numericTax = hasFeeSplit ? Math.max(0, Number(taxAmount) || 0) : 0;
+  const numericFees = hasFeeSplit ? Math.max(0, Number(feesAmount) || 0) : Math.max(0, Number(fee) || 0);
+  const numericFee = numericTax + numericFees;
   const job = String(description || '').trim() || jobType;
 
   if (!isDBConnected()) {
@@ -395,17 +408,31 @@ export async function createWork(req, res) {
       staffLabel,
       status,
       fee: numericFee,
+      taxAmount: numericTax,
+      feesAmount: numericFees,
       repeat: repeat || null,
       checklist: cleanChecklist,
     };
     memoryStore.work.push(item);
     let createdFee = null;
     if (numericFee > 0) {
-      createdFee = { _id: crypto.randomUUID(), ref: clientObj.ref, client: clientObj.name, job: item.job, billed: numericFee, received: 0 };
+      createdFee = {
+        _id: crypto.randomUUID(),
+        ref: clientObj.ref,
+        client: clientObj.name,
+        job: item.job,
+        billed: numericFee,
+        billedTax: numericTax,
+        billedFees: numericFees,
+        received: 0,
+        taxationAmount: 0,
+        feesAmount: 0,
+      };
       memoryStore.fees.push(createdFee);
     }
     if (repeat?.frequency) {
-      const nextCreateDate = nextCycleIso(dueDate, repeat.frequency, repeat.createDay || '1');
+      const months = Array.isArray(repeat.months) ? repeat.months : [];
+      const nextCreateDate = nextCycleIso(dueDate, repeat.frequency, repeat.createDay || '1', months);
       if (!repeat.endDate || nextCreateDate <= repeat.endDate) {
         memoryStore.schedules.push({
           _id: crypto.randomUUID(),
@@ -418,6 +445,7 @@ export async function createWork(req, res) {
           fee: numericFee,
           checklist: cleanChecklist.map((c) => c.label),
           frequency: repeat.frequency,
+          months,
           createDay: repeat.createDay || '1',
           dueDay: repeat.dueDay || '20',
           nextCreateDate,
@@ -456,17 +484,30 @@ export async function createWork(req, res) {
     staffLabel,
     status,
     fee: numericFee,
+    taxAmount: numericTax,
+    feesAmount: numericFees,
     repeat: repeat || null,
     checklist: cleanChecklist,
   });
 
   let createdFee = null;
   if (numericFee > 0) {
-    createdFee = await Fee.create({ ref: clientDoc.ref, client: clientDoc.name, job: createdWork.job, billed: numericFee, received: 0 });
+    createdFee = await Fee.create({
+      ref: clientDoc.ref,
+      client: clientDoc.name,
+      job: createdWork.job,
+      billed: numericFee,
+      billedTax: numericTax,
+      billedFees: numericFees,
+      received: 0,
+      taxationAmount: 0,
+      feesAmount: 0,
+    });
   }
 
   if (repeat?.frequency) {
-    const nextCreateDate = nextCycleIso(dueDate, repeat.frequency, repeat.createDay || '1');
+    const months = Array.isArray(repeat.months) ? repeat.months : [];
+    const nextCreateDate = nextCycleIso(dueDate, repeat.frequency, repeat.createDay || '1', months);
     if (!repeat.endDate || nextCreateDate <= repeat.endDate) {
       await RecurringSchedule.create({
         ref: clientDoc.ref,
@@ -478,6 +519,7 @@ export async function createWork(req, res) {
         fee: numericFee,
         checklist: cleanChecklist.map((c) => c.label),
         frequency: repeat.frequency,
+        months,
         createDay: repeat.createDay || '1',
         dueDay: repeat.dueDay || '20',
         nextCreateDate,

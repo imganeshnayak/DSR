@@ -261,9 +261,9 @@ export default function App() {
     }
   });
 
-  const handleAddWork = async ({ client, jobType, status, description, staffLabel, dueDate, fee, repeat, checklist }) => withBusy(async () => {
+  const handleAddWork = async ({ client, jobType, status, description, staffLabel, dueDate, fee, taxAmount, feesAmount, repeat, checklist }) => withBusy(async () => {
     try {
-      const res = await createWorkApi({ client, jobType, status, description, staffLabel, dueDate, fee, repeat, checklist });
+      const res = await createWorkApi({ client, jobType, status, description, staffLabel, dueDate, fee, taxAmount, feesAmount, repeat, checklist });
       setWork((ws) => [...ws, res.work]);
       if (res.fee) setFees((fs) => [...fs, res.fee]);
       if (typeof res.nextRefNum === 'number') setNextRefNum(res.nextRefNum);

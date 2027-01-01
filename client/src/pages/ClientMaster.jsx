@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CLIENT_TYPES } from '../constants/options.js';
+import { CLIENT_TYPES, GST_SCHEMES, ITR_FORMS } from '../constants/options.js';
 import { inr } from '../utils/format.js';
 
 export default function ClientList({ user, clientsList, work, fees, onUpdateClient }) {
@@ -16,11 +16,19 @@ export default function ClientList({ user, clientsList, work, fees, onUpdateClie
     setEditForm({
       name: c.name || '',
       type: c.type || '',
-      pan: c.pan || '',
-      gstin: c.gstin || '',
+      dobOrIncorp: c.dobOrIncorp || '',
       contact: c.contact || '',
       phone: c.phone || '',
       email: c.email || '',
+      address: c.address || '',
+      pan: c.pan || '',
+      gstin: c.gstin || '',
+      tan: c.tan || '',
+      aadhaar: c.aadhaar || '',
+      cin: c.cin || '',
+      itrForm: c.itrForm || '',
+      gstScheme: c.gstScheme || '',
+      notes: c.notes || '',
     });
     setEditError('');
   };
@@ -184,7 +192,7 @@ export default function ClientList({ user, clientsList, work, fees, onUpdateClie
             </div>
             <div className="form-grid">
               <div className="field span2">
-                <label className="lg" htmlFor="editClientName">Client Name</label>
+                <label className="lg" htmlFor="editClientName">Client / Legal Name</label>
                 <input id="editClientName" type="text" value={editForm.name} onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))} />
               </div>
               <div className="field">
@@ -195,24 +203,62 @@ export default function ClientList({ user, clientsList, work, fees, onUpdateClie
                 </select>
               </div>
               <div className="field">
-                <label className="lg" htmlFor="editClientContact">Contact Person</label>
+                <label className="lg" htmlFor="editClientDob">DOB / Date of Incorporation</label>
+                <input id="editClientDob" type="date" className="tabular" value={editForm.dobOrIncorp} onChange={(e) => setEditForm((f) => ({ ...f, dobOrIncorp: e.target.value }))} />
+              </div>
+              <div className="field">
+                <label className="lg" htmlFor="editClientContact">Contact Person / Signatory</label>
                 <input id="editClientContact" type="text" value={editForm.contact} onChange={(e) => setEditForm((f) => ({ ...f, contact: e.target.value }))} />
               </div>
               <div className="field">
+                <label className="lg" htmlFor="editClientPhone">Mobile Number (10 digits)</label>
+                <input id="editClientPhone" type="tel" maxLength={10} className="tabular" value={editForm.phone} onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))} />
+              </div>
+              <div className="field">
+                <label className="lg" htmlFor="editClientEmail">Email Address</label>
+                <input id="editClientEmail" type="email" value={editForm.email} onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))} />
+              </div>
+              <div className="field">
+                <label className="lg" htmlFor="editClientAddress">City / Address</label>
+                <input id="editClientAddress" type="text" value={editForm.address} onChange={(e) => setEditForm((f) => ({ ...f, address: e.target.value }))} />
+              </div>
+              <div className="field">
                 <label className="lg" htmlFor="editClientPan">PAN</label>
-                <input id="editClientPan" type="text" maxLength={10} className="mono" value={editForm.pan} onChange={(e) => setEditForm((f) => ({ ...f, pan: e.target.value.toUpperCase() }))} />
+                <input id="editClientPan" type="text" maxLength={10} className="mono" value={editForm.pan} onChange={(e) => setEditForm((f) => ({ ...f, pan: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10) }))} />
               </div>
               <div className="field">
                 <label className="lg" htmlFor="editClientGstin">GSTIN</label>
-                <input id="editClientGstin" type="text" maxLength={15} className="mono" value={editForm.gstin} onChange={(e) => setEditForm((f) => ({ ...f, gstin: e.target.value.toUpperCase() }))} />
+                <input id="editClientGstin" type="text" maxLength={15} className="mono" value={editForm.gstin} onChange={(e) => setEditForm((f) => ({ ...f, gstin: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15) }))} />
               </div>
               <div className="field">
-                <label className="lg" htmlFor="editClientPhone">Phone</label>
-                <input id="editClientPhone" type="tel" maxLength={10} value={editForm.phone} onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))} />
+                <label className="lg" htmlFor="editClientTan">TAN (for TDS)</label>
+                <input id="editClientTan" type="text" maxLength={10} className="mono" value={editForm.tan} onChange={(e) => setEditForm((f) => ({ ...f, tan: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10) }))} />
               </div>
               <div className="field">
-                <label className="lg" htmlFor="editClientEmail">Email</label>
-                <input id="editClientEmail" type="email" value={editForm.email} onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))} />
+                <label className="lg" htmlFor="editClientAadhaar">Aadhaar (12 digits)</label>
+                <input id="editClientAadhaar" type="tel" maxLength={12} className="mono tabular" value={editForm.aadhaar} onChange={(e) => setEditForm((f) => ({ ...f, aadhaar: e.target.value.replace(/\D/g, '').slice(0, 12) }))} />
+              </div>
+              <div className="field span2">
+                <label className="lg" htmlFor="editClientCin">CIN / LLPIN</label>
+                <input id="editClientCin" type="text" maxLength={21} className="mono" value={editForm.cin} onChange={(e) => setEditForm((f) => ({ ...f, cin: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 21) }))} />
+              </div>
+              <div className="field">
+                <label className="lg" htmlFor="editClientItr">Applicable ITR Form</label>
+                <select id="editClientItr" value={editForm.itrForm} onChange={(e) => setEditForm((f) => ({ ...f, itrForm: e.target.value }))}>
+                  <option value="">Select ITR form</option>
+                  {ITR_FORMS.map((f) => <option key={f} value={f}>{f}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label className="lg" htmlFor="editClientGstScheme">GST Filing Scheme</label>
+                <select id="editClientGstScheme" value={editForm.gstScheme} onChange={(e) => setEditForm((f) => ({ ...f, gstScheme: e.target.value }))}>
+                  <option value="">Select GST scheme</option>
+                  {GST_SCHEMES.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+              <div className="field span2">
+                <label className="lg" htmlFor="editClientNotes">Compliance / Bank / Portal Notes</label>
+                <input id="editClientNotes" type="text" value={editForm.notes} onChange={(e) => setEditForm((f) => ({ ...f, notes: e.target.value }))} />
               </div>
             </div>
             {editError && <p className="form-error">{editError}</p>}

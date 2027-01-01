@@ -11,6 +11,7 @@ const recurringScheduleSchema = new mongoose.Schema(
     fee: { type: Number, default: 0, min: 0 },
     checklist: { type: [String], default: [] },
     frequency: { type: String, enum: ['Monthly', 'Quarterly', 'Yearly'], required: true },
+    months: { type: [Number], default: [] },
     createDay: { type: String, default: '1' },
     dueDay: { type: String, default: '20' },
     nextCreateDate: { type: String, required: true },

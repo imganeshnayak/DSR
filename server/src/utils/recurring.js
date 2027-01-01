@@ -29,8 +29,20 @@ export function stepMonths(frequency) {
   return 1;
 }
 
-export function nextCycleIso(baseIso, frequency, daySpec) {
+export function nextCycleIso(baseIso, frequency, daySpec, months = []) {
   const [y, m] = baseIso.split('-').map(Number);
+  const validMonths = Array.isArray(months)
+    ? [...new Set(months.map(Number).filter((n) => n >= 1 && n <= 12))].sort((a, b) => a - b)
+    : [];
+
+  if (validMonths.length > 0) {
+    const nextInSameYear = validMonths.find((mo) => mo > m);
+    if (nextInSameYear) {
+      return resolveDayIso(y, nextInSameYear - 1, daySpec);
+    }
+    return resolveDayIso(y + 1, validMonths[0] - 1, daySpec);
+  }
+
   const target = new Date(y, (m - 1) + stepMonths(frequency), 1);
   return resolveDayIso(target.getFullYear(), target.getMonth(), daySpec);
 }
@@ -84,7 +96,7 @@ export async function processDueRecurrences() {
             staffLabel: sched.staffLabel,
             status: 'Pending',
             fee: sched.fee,
-            repeat: { frequency: sched.frequency, createDay: sched.createDay, dueDay: sched.dueDay, endDate: sched.endDate },
+            repeat: { frequency: sched.frequency, months: sched.months || [], createDay: sched.createDay, dueDay: sched.dueDay, endDate: sched.endDate },
             checklist,
           });
           if (sched.fee > 0) {
@@ -98,7 +110,7 @@ export async function processDueRecurrences() {
             });
           }
         }
-        sched.nextCreateDate = nextCycleIso(sched.nextCreateDate, sched.frequency, sched.createDay);
+        sched.nextCreateDate = nextCycleIso(sched.nextCreateDate, sched.frequency, sched.createDay, sched.months);
         if (sched.endDate && sched.nextCreateDate > sched.endDate) {
           sched.active = false;
         }
@@ -139,7 +151,7 @@ export async function processDueRecurrences() {
           staffLabel: sched.staffLabel,
           status: 'Pending',
           fee: sched.fee,
-          repeat: { frequency: sched.frequency, createDay: sched.createDay, dueDay: sched.dueDay, endDate: sched.endDate },
+          repeat: { frequency: sched.frequency, months: sched.months || [], createDay: sched.createDay, dueDay: sched.dueDay, endDate: sched.endDate },
           checklist,
         });
         if (sched.fee > 0) {
@@ -153,7 +165,7 @@ export async function processDueRecurrences() {
         }
       }
 
-      sched.nextCreateDate = nextCycleIso(sched.nextCreateDate, sched.frequency, sched.createDay);
+      sched.nextCreateDate = nextCycleIso(sched.nextCreateDate, sched.frequency, sched.createDay, sched.months);
       if (sched.endDate && sched.nextCreateDate > sched.endDate) {
         sched.active = false;
       }

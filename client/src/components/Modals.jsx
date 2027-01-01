@@ -129,9 +129,12 @@ export function DelayReasonModal({ work, onClose, onSave }) {
 
 export function ReceiptModal({ fee, onClose, onSave }) {
   const balance = fee.billed - fee.received;
+  const hasBilledSplit = (Number(fee.billedTax) || 0) > 0 || (Number(fee.billedFees) || 0) > 0;
+  const defaultTax = hasBilledSplit ? Math.max(0, (Number(fee.billedTax) || 0) - (Number(fee.taxationAmount) || 0)) : balance;
+  const defaultFees = hasBilledSplit ? Math.max(0, (Number(fee.billedFees) || 0) - (Number(fee.feesAmount) || 0)) : 0;
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [taxationAmount, setTaxationAmount] = useState(balance);
-  const [feesAmount, setFeesAmount] = useState(0);
+  const [taxationAmount, setTaxationAmount] = useState(defaultTax);
+  const [feesAmount, setFeesAmount] = useState(defaultFees);
   const [mode, setMode] = useState(PAYMENT_MODES[0].value);
   const [utr, setUtr] = useState('');
   const [error, setError] = useState('');

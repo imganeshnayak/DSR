@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 const repeatSchema = new mongoose.Schema(
   {
     frequency: { type: String, enum: ['Monthly', 'Quarterly', 'Yearly'] },
+    months: { type: [Number], default: [] },
     createDay: { type: String },
     dueDay: { type: String },
     endDate: { type: String, default: '' },
@@ -37,6 +38,8 @@ const workSchema = new mongoose.Schema(
       default: 'Pending',
     },
     fee: { type: Number, default: 0, min: 0 },
+    taxAmount: { type: Number, default: 0, min: 0 },
+    feesAmount: { type: Number, default: 0, min: 0 },
     repeat: { type: repeatSchema, default: null },
     checklist: { type: [checklistItemSchema], default: [] },
     delayReason: { type: String, default: '', trim: true },

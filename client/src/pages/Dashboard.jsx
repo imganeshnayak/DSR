@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CompleteModal, DelayReasonModal } from '../components/Modals.jsx';
 import { JOB_TYPE_FILTERS } from '../constants/options.js';
+import { fetchCompletedWorkApi } from '../services/api.js';
 import { inr } from '../utils/format.js';
 
 function KpiCard({ label, icon, iconClass, accentClass = '', value, sub, subClass = '', valueClass = '', onClick }) {
@@ -40,8 +41,31 @@ export default function Dashboard({ user, work, fees, modes, completed, staffLis
   const [jobType, setJobType] = useState('all');
   const [due, setDue] = useState('all');
   const [urgentOnly, setUrgentOnly] = useState(false);
+  const [workView, setWorkView] = useState('pending');
+  const [completedItems, setCompletedItems] = useState([]);
+  const [completedLoading, setCompletedLoading] = useState(false);
   const [completeTarget, setCompleteTarget] = useState(null);
   const [delayTarget, setDelayTarget] = useState(null);
+
+  useEffect(() => {
+    if (workView !== 'completed') return;
+    let active = true;
+    setCompletedLoading(true);
+    fetchCompletedWorkApi()
+      .then((data) => {
+        if (active && Array.isArray(data.work)) setCompletedItems(data.work);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setCompletedLoading(false);
+      });
+    return () => { active = false; };
+  }, [workView, completed]);
+
+  const showList = (view) => {
+    setWorkView(view);
+    document.getElementById('pending-work')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   const clients = useMemo(
     () => [...new Set([...clientsList.map((c) => c.name), ...work.map((w) => w.client)])].sort(),
@@ -93,12 +117,12 @@ export default function Dashboard({ user, work, fees, modes, completed, staffLis
           label="Pending Work" icon="pending_actions" iconClass="ic-primary" accentClass="kpi-indigo"
           value={work.length}
           sub={`${urgentCount} Overdue / Due This Week`} subClass="kpi-pill-blue"
-          onClick={() => document.getElementById('pending-work')?.scrollIntoView({ behavior: 'smooth' })}
+          onClick={() => showList('pending')}
         />
         <KpiCard
           label="Completed This Month" icon="task_alt" iconClass="ic-success" accentClass="kpi-green"
           value={completed} sub="Click to view completed list"
-          onClick={() => navigate('/completed')}
+          onClick={() => showList('completed')}
         />
         {isAdmin && (
           <>
@@ -114,14 +138,70 @@ export default function Dashboard({ user, work, fees, modes, completed, staffLis
         )}
       </section>
 
-      <section className="work-section-card">
+      <section id="pending-work" className="work-section-card">
         <div className="section-head">
           <div>
-            <h2>Pending Work List</h2>
-            <p>Overdue and due-this-week jobs are highlighted in red. Click Mark Complete to update status and check pending fees.</p>
+            <h2>{workView === 'pending' ? 'Pending Work List' : 'Completed Work List'}</h2>
+            <p>
+              {workView === 'pending'
+                ? 'Overdue and due-this-week jobs are highlighted in red. Click Mark Complete to update status and check pending fees.'
+                : 'All completed filings, audits, and tasks with completion dates and delay notes.'}
+            </p>
+          </div>
+          <div style={{ display: 'inline-flex', gap: 8 }}>
+            <button
+              type="button"
+              className={`btn ${workView === 'pending' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setWorkView('pending')}
+            >
+              Pending ({work.length})
+            </button>
+            <button
+              type="button"
+              className={`btn ${workView === 'completed' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setWorkView('completed')}
+            >
+              Completed ({completed})
+            </button>
           </div>
         </div>
 
+        {workView === 'completed' ? (
+          <div className="table-card">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ref No</th><th>Client</th><th>Job</th><th>Assigned</th><th>Due Date</th>
+                  <th>Completed On</th><th>Completed By</th><th>Delay Note</th><th className="right">Fee</th>
+                </tr>
+              </thead>
+              <tbody>
+                {completedLoading && (
+                  <tr><td colSpan="9" className="empty-cell">Loading completed work...</td></tr>
+                )}
+                {!completedLoading && completedItems.length === 0 && (
+                  <tr><td colSpan="9" className="empty-cell">No completed work yet.</td></tr>
+                )}
+                {!completedLoading && completedItems.map((w, i) => (
+                  <tr key={w._id || `${w.ref}-${i}`}>
+                    <td className="nowrap mono">{w.ref}</td>
+                    <td><span className="client">{w.client}</span></td>
+                    <td><span className="job">{w.job}</span></td>
+                    <td className="nowrap">{w.staffLabel || '—'}</td>
+                    <td className="nowrap tabular">{w.dueDate || '—'}</td>
+                    <td className="nowrap tabular">
+                      {w.completedAt ? new Date(w.completedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                    </td>
+                    <td className="nowrap">{w.completedBy || '—'}</td>
+                    <td>{w.delayReason || '—'}</td>
+                    <td className="right nowrap tabular">{inr(Number(w.fee) || 0)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+        <>
         <div className="filters-toolbar">
           <div className="filters-inline">
             <select id="filterStaff" aria-label="Assigned Staff" value={staff} onChange={(e) => setStaff(e.target.value)}>
@@ -246,6 +326,8 @@ export default function Dashboard({ user, work, fees, modes, completed, staffLis
               </tbody>
             </table>
           </div>
+        </>
+        )}
       </section>
 
       <section className="summaries" aria-label="Staff and fee mode summaries">

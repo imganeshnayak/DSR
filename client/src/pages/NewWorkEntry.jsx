@@ -4,6 +4,12 @@ import { NEW_WORK_JOB_TYPES } from '../constants/options.js';
 
 const STATUSES = ['Pending', 'In Progress', 'Waiting for Client'];
 const FREQUENCIES = ['Monthly', 'Quarterly', 'Yearly'];
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const QUARTER_CYCLES = [
+  { value: '1,4,7,10', label: 'Jan, Apr, Jul, Oct' },
+  { value: '2,5,8,11', label: 'Feb, May, Aug, Nov' },
+  { value: '3,6,9,12', label: 'Mar, Jun, Sep, Dec' },
+];
 const DAY_OPTIONS = [
   ...Array.from({ length: 28 }, (_, i) => {
     const d = i + 1;
@@ -31,9 +37,12 @@ export default function NewWorkEntry({ user, staffList, clientsList, onSave }) {
   const [description, setDescription] = useState('');
   const [staffLabel, setStaffLabel] = useState(assignableStaff[0]?.label || '');
   const [dueDate, setDueDate] = useState('');
-  const [fee, setFee] = useState('');
+  const [taxAmount, setTaxAmount] = useState('');
+  const [feesAmount, setFeesAmount] = useState('');
   const [repeatEnabled, setRepeatEnabled] = useState(true);
   const [frequency, setFrequency] = useState(FREQUENCIES[0]);
+  const [quarterCycle, setQuarterCycle] = useState(QUARTER_CYCLES[0].value);
+  const [yearlyMonth, setYearlyMonth] = useState('7');
   const [createDay, setCreateDay] = useState('1');
   const [dueDay, setDueDay] = useState('20');
   const [endDate, setEndDate] = useState('');
@@ -79,11 +88,20 @@ export default function NewWorkEntry({ user, staffList, clientsList, onSave }) {
     if (!matched) return setError('Please select a valid client from Client List.');
     if (!dueDate) return setError('Please pick a due date.');
     setSaving(true);
+    const repeatMonths = frequency === 'Quarterly'
+      ? quarterCycle.split(',').map(Number)
+      : frequency === 'Yearly'
+        ? [Number(yearlyMonth)]
+        : [];
+    const taxNum = Math.max(0, Number(taxAmount) || 0);
+    const feesNum = Math.max(0, Number(feesAmount) || 0);
     try {
       await onSave({
         client: matched.name, jobType, status, description, staffLabel, dueDate,
-        fee: Number(fee) || 0,
-        repeat: repeatEnabled ? { frequency, createDay, dueDay, endDate } : null,
+        fee: taxNum + feesNum,
+        taxAmount: taxNum,
+        feesAmount: feesNum,
+        repeat: repeatEnabled ? { frequency, months: repeatMonths, createDay, dueDay, endDate } : null,
         checklist: checklist.map((s) => s.trim()).filter(Boolean),
       });
     } finally {
@@ -198,7 +216,7 @@ export default function NewWorkEntry({ user, staffList, clientsList, onSave }) {
                 <p>Fees are tracked separately from work completion.</p>
               </div>
             </header>
-            <div className="grid3">
+            <div className="grid2">
               <div className="field">
                 <label htmlFor="workStaff">Assigned Staff</label>
                 <select id="workStaff" value={staffLabel} onChange={(e) => setStaffLabel(e.target.value)}>
@@ -213,10 +231,17 @@ export default function NewWorkEntry({ user, staffList, clientsList, onSave }) {
                 />
               </div>
               <div className="field">
-                <label htmlFor="workFee">Fee Amount (₹)</label>
+                <label htmlFor="workTaxAmount">Tax / GST Amount (₹)</label>
                 <input
-                  id="workFee" type="number" min="0" value={fee} className="tabular"
-                  onChange={(e) => setFee(e.target.value)}
+                  id="workTaxAmount" type="number" min="0" value={taxAmount} placeholder="0" className="tabular"
+                  onChange={(e) => setTaxAmount(e.target.value)}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="workFeesAmount">Fees Amount (₹)</label>
+                <input
+                  id="workFeesAmount" type="number" min="0" value={feesAmount} placeholder="0" className="tabular"
+                  onChange={(e) => setFeesAmount(e.target.value)}
                 />
               </div>
             </div>
@@ -244,6 +269,22 @@ export default function NewWorkEntry({ user, staffList, clientsList, onSave }) {
                     {FREQUENCIES.map((f) => <option key={f}>{f}</option>)}
                   </select>
                 </div>
+                {frequency === 'Quarterly' && (
+                  <div className="field">
+                    <label htmlFor="repeatQuarterCycle">Quarter Cycle (Months)</label>
+                    <select id="repeatQuarterCycle" value={quarterCycle} onChange={(e) => setQuarterCycle(e.target.value)}>
+                      {QUARTER_CYCLES.map((q) => <option key={q.value} value={q.value}>{q.label}</option>)}
+                    </select>
+                  </div>
+                )}
+                {frequency === 'Yearly' && (
+                  <div className="field">
+                    <label htmlFor="repeatYearlyMonth">Repeat Month</label>
+                    <select id="repeatYearlyMonth" value={yearlyMonth} onChange={(e) => setYearlyMonth(e.target.value)}>
+                      {MONTH_NAMES.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
+                    </select>
+                  </div>
+                )}
                 <div className="field">
                   <label htmlFor="repeatCreateDay">Appears in Pending On (Day)</label>
                   <select id="repeatCreateDay" value={createDay} onChange={(e) => setCreateDay(e.target.value)}>
